@@ -650,6 +650,33 @@ i.gr-mf{display:inline-block;vertical-align:-2px;margin-left:3px}
 .gr-stats span{font-size:12px;color:#b9cdea;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
 .gr-rec{margin:0 0 12px;font-weight:800;color:#ffd23f}
 .gr-end.win{border-color:#ffd23f}
+/* розбір помилок після гри */
+.gr-ov.intro,.gr-ov.end{display:flex;flex-direction:column;align-items:center}
+.gr-ov.intro>.gr-card,.gr-ov.end>.gr-card{margin:auto 0;flex:none}
+.gr-end{flex-wrap:wrap}
+.gr-end.has-rv{max-width:1000px}
+.gr-rv{flex:1 1 100%;min-width:0}
+.gr-rv-none{margin:0;padding:10px 14px;border-radius:14px;background:rgba(80,220,140,.12);border:1px solid rgba(125,255,170,.35);color:#c9ffdb;font-weight:700;text-align:center}
+.gr-rv-h{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-family:Georgia,"Noto Serif",serif;font-size:22px;color:#fff}
+.gr-rv-c{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:99px;background:#e3263a;color:#fff;font:800 15px/1 "Segoe UI","Noto Sans",Roboto,Arial,sans-serif}
+.gr-rv-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:10px}
+.gr-rv-it{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(170,210,255,.22);border-left:4px solid #ff5a6a}
+.gr-rv-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gr-rv-n{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.14);font-weight:800;font-size:14px}
+.gr-rv-top .gr-tag{margin:0;font-size:12px;padding:2px 10px;text-transform:none;letter-spacing:0}
+.gr-rv-it.time{border-left-color:#ffb02e}
+.gr-rv-q{font-size:15.5px;font-weight:700;line-height:1.4;color:#fff}
+.gr-rv-ans{display:flex;flex-wrap:wrap;gap:6px}
+.gr-rv-ans>span{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:10px;font-size:14px;font-weight:700}
+.gr-rv-my{background:rgba(255,90,106,.16);color:#ffc0c7}
+.gr-rv-my s{color:#ff8593;font-size:16px;text-decoration-thickness:2px}
+.gr-rv-my.none{background:rgba(255,210,122,.14);color:#ffe2a6}
+.gr-rv-ok{background:rgba(31,143,83,.3);color:#c9ffdb}
+.gr-rv-ok b{color:#fff;font-size:16px;background:#1f8f53;padding:1px 9px;border-radius:8px}
+.gr-rv-why{display:flex;gap:8px;margin:0;font-size:15px;line-height:1.4;color:#eaf4ff}
+.gr-rv-q sub,.gr-rv-why sub,.gr-rv-q sup,.gr-rv-why sup{font-size:.65em}
+@media (max-width:640px){.gr-rv{flex:none;width:100%}.gr-rv-h{font-size:20px}.gr-rv-q{font-size:15px}.gr-rv-why{font-size:14.5px}}
+@media (max-width:360px){.gr-stats{gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}.gr-stats span{font-size:9.5px;letter-spacing:0}.gr-stats b{font-size:18px}}
 @media (min-width:760px){.gr-lbl{display:inline}}
 @media (max-width:640px){
   .gr-hud{flex-wrap:wrap;gap:6px;padding:max(8px,env(safe-area-inset-top)) 8px 4px}
@@ -2931,7 +2958,7 @@ function loadImages(){
 }
 
 function newState(){
-  return{phase:"intro",lives:LIVES,score:0,wrong:0,order:shuffle(TASKS.map((_,i)=>i)),qn:0,task:null,gifts:[],choice:-1,
+  return{phase:"intro",lives:LIVES,score:0,wrong:0,miss:[],order:shuffle(TASKS.map((_,i)=>i)),qn:0,task:null,gifts:[],choice:-1,
     pos:0,v:0,vT:0,gx:0,gxT:0,legPh:0,expr:"grin",exprT:0,shake:0,flash:0,flashCol:"255,80,80",
     t:0,el:0,runT:0,slow:false,paused:false,finishU:null,won:false,endT:0,treeGrow:0,fw:0,lastTick:0};
 }
@@ -3073,6 +3100,7 @@ function resolve(timeout){
     else{st.phase="run";st.runT=1.5;st.vT=V_RUN}
   }else{
     st.lives--;st.wrong++;
+    st.miss.push({t:st.task,pick:!timeout&&g?g.label:null});
     if(g){g.state="coal";g.openT=st.t;burst(g,false)}
     for(const o of st.gifts)if(o!==g)o.state=o.ok?"reveal":"fade";
     if(timeout)for(const o of st.gifts)if(!o.ok)o.state="fade";
@@ -3147,14 +3175,25 @@ function showEnd(){
   let best=null;try{best=JSON.parse(localStorage.getItem("owl-grinch-best")||"null")}catch(e){}
   const cur={score:st.score,lives:st.lives,sec};let rec=false;
   if(!best||cur.score>best.score||(cur.score===best.score&&(cur.lives>best.lives||(cur.lives===best.lives&&cur.sec<best.sec)))){rec=true;try{localStorage.setItem("owl-grinch-best",JSON.stringify(cur))}catch(e){}}
-  showOv(`<div class="gr-card gr-end ${won?"win":"lose"}">
+  showOv(`<div class="gr-card gr-end ${won?"win":"lose"}${st.miss.length?" has-rv":""}">
     <div class="gr-por sm"><img alt="" src="${ART.uri(ART.full(won?"joy":"ouch"))}"></div>
     <div class="gr-itx"><p class="gr-eye">${won?"Фініш!":"Гру завершено"}</p><h2>${won?"Грінч добіг до фінішу!":"Сніжинки закінчились"}</h2>
     <p class="gr-muted">${won?"Усі подарунки зібрано — новорічне диво відбулося.":`Правильних відповідей: ${st.score} з ${NEED}. Спробуй ще раз!`}</p>
     <div class="gr-stats"><div><b>${st.score}</b><span>${pl(st.score,"бал","бали","балів")}</span></div><div><b>${st.lives}<i class="gr-mf">${IC.flake}</i></b><span>${pl(st.lives,"сніжинка","сніжинки","сніжинок")}</span></div><div><b>${st.wrong}</b><span>${pl(st.wrong,"помилка","помилки","помилок")}</span></div><div><b>${tm}</b><span>час</span></div></div>
     ${rec&&st.score>0?`<p class="gr-rec">⭐ Новий рекорд!</p>`:best?`<p class="gr-muted small">Рекорд: ${best.score} ${pl(best.score,"бал","бали","балів")}</p>`:""}
-    <div class="gr-row"><button class="gr-b gr-b-main" data-a="again">Грати ще</button><button class="gr-b" data-a="exit">До розділів</button></div></div></div>`,"end");
+    <div class="gr-row"><button class="gr-b gr-b-main" data-a="again">Грати ще</button><button class="gr-b" data-a="exit">До розділів</button></div></div>
+    ${reviewHtml()}</div>`,"end");
   setTimeout(()=>{const b=root&&root.querySelector('[data-a="again"]');if(b)b.focus()},40);
+}
+function reviewHtml(){
+  const m=st.miss;
+  if(!m.length)return `<div class="gr-rv"><p class="gr-rv-none">🎉 Жодної помилки — усі відповіді правильні!</p></div>`;
+  return `<section class="gr-rv" aria-label="Розбір помилок"><h3 class="gr-rv-h">Розбір помилок <span class="gr-rv-c">${m.length}</span></h3>
+    <ol class="gr-rv-list">${m.map((x,i)=>{const t=x.t;return `<li class="gr-rv-it${x.pick==null?" time":""}">
+      <div class="gr-rv-top"><span class="gr-rv-n">${i+1}</span><span class="gr-tag">${esc(t.tag)}</span></div>
+      <div class="gr-rv-q">${t.q}</div>
+      <div class="gr-rv-ans">${x.pick==null?`<span class="gr-rv-my none">⏰ Час вийшов</span>`:`<span class="gr-rv-my">Твоя: <s>${esc(x.pick)}</s></span>`}<span class="gr-rv-ok">Правильна: <b>${esc(t.o[t.a])}</b></span></div>
+      <p class="gr-rv-why"><span aria-hidden="true">💡</span><span>${t.why}</span></p></li>`}).join("")}</ol></section>`;
 }
 const pl=(n,a,b,c)=>{const x=n%10,y=n%100;return x===1&&y!==11?a:x>=2&&x<=4&&(y<12||y>14)?b:c};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
