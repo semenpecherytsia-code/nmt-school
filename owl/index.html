@@ -677,6 +677,10 @@ i.gr-mf{display:inline-block;vertical-align:-2px;margin-left:3px}
 .gr-rv-q sub,.gr-rv-why sub,.gr-rv-q sup,.gr-rv-why sup{font-size:.65em}
 @media (max-width:640px){.gr-rv{flex:none;width:100%}.gr-rv-h{font-size:20px}.gr-rv-q{font-size:15px}.gr-rv-why{font-size:14.5px}}
 @media (max-width:360px){.gr-stats{gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}.gr-stats span{font-size:9.5px;letter-spacing:0}.gr-stats b{font-size:18px}}
+.gr-lbp{margin:0 0 12px;padding:8px 12px;border-radius:12px;background:rgba(255,210,63,.1);border:1px solid rgba(255,210,63,.35);color:#ffe9a8;font-size:15px}
+.gr-lbp b{color:#ffd23f;font-size:17px}
+.gr-dim{color:#b9cdea}
+.gr-link{margin-left:4px;padding:0;border:0;background:none;color:#9dd8ff;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
 @media (min-width:760px){.gr-lbl{display:inline}}
 @media (max-width:640px){
   .gr-hud{flex-wrap:wrap;gap:6px;padding:max(8px,env(safe-area-inset-top)) 8px 4px}
@@ -2943,7 +2947,7 @@ const IC={
 };
 
 /* ---------- стан ---------- */
-let root=null,cv=null,g2=null,W=0,H=0,DPR=1,raf=0,lastT=0,onExit=null,mounted=false;
+let root=null,cv=null,g2=null,W=0,H=0,DPR=1,raf=0,lastT=0,onExit=null,mounted=false,hooks={};
 let bgA=null,bgB=null,sky=null,skyX=null,skyN=0;   // шари неба й гір; sky — готове небо (оновлюється кожен 4-й кадр)
 const IMG={};let imgsReady=false;
 let L={hy:300,yb:600,K:120,cx:200,hyT:300};
@@ -2984,7 +2988,7 @@ const $=s=>root.querySelector(s);
 
 function mount(el,opts){
   if(mounted&&root===el&&document.contains(el))return;
-  root=el;onExit=opts&&opts.onExit;mounted=true;
+  root=el;onExit=opts&&opts.onExit;hooks=opts||{};mounted=true;
   root.innerHTML=html();cv=$(".gr-cv");g2=cv.getContext("2d");
   loadImages();st=newState();
   resize();initSnow();initDecor();
@@ -2995,7 +2999,7 @@ function mount(el,opts){
   lastT=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
 function unmount(){
-  if(!mounted)return;mounted=false;cancelAnimationFrame(raf);SND.stop();
+  if(!mounted)return;recAbort();mounted=false;cancelAnimationFrame(raf);SND.stop();
   window.removeEventListener("resize",resize);window.removeEventListener("keydown",onKey);document.removeEventListener("visibilitychange",onVis);
   if(root){root.removeEventListener("click",onClick);root.innerHTML=""}root=null;
 }
@@ -3070,7 +3074,13 @@ function mkDecor(side,u){const r=Math.random();let kind="pine",X=side*rnd(2.35,4
   return{side,u,X,kind,z,star:Math.random()<.3,seed:Math.random()*100}}
 
 /* ---------- гра ---------- */
-function startGame(){st=newState();st.phase="run";st.runT=1.1;st.v=0;st.vT=V_RUN;hideOv();updHud();SND.start();setQ(null);
+/* ---------- рейтинг: старт і фініш спроби передаємо в ui.js (там хмара) ---------- */
+function recStart(){st.recOn=false;st.recDone=false;st.lbP=null;try{if(hooks.recStart){hooks.recStart();st.recOn=true}}catch(e){}}
+function recFinish(won){if(!st||!st.recOn||st.recDone)return null;st.recDone=true;
+  try{return hooks.recFinish?hooks.recFinish({correct:st.score,lives:st.lives,won:!!won,el:st.el}):null}catch(e){return null}}
+function recAbort(){if(st&&st.recOn&&!st.recDone&&st.phase!=="end")recFinish(st.score>=NEED)}   // вийшов посеред гри — спроба теж рахується
+window.addEventListener("pagehide",()=>{if(mounted)recAbort()});
+function startGame(){st=newState();recStart();st.phase="run";st.runT=1.1;st.v=0;st.vT=V_RUN;hideOv();updHud();SND.start();setQ(null);
   for(const k of decor)k.u=k.u;parts=[];texts=[]}
 function nextQuestion(){
   if(st.qn>=st.order.length)st.order=st.order.concat(shuffle(TASKS.map((_,i)=>i)));
@@ -3112,7 +3122,7 @@ function resolve(timeout){
 function afterOops(){if(!st||st.phase!=="oops")return;hideOv();st.expr="grin";st.exprT=0;st.gifts=[];setQ(null);
   if(st.lives<=0){endGame(false);return}
   st.phase="run";st.runT=1.1;st.vT=V_RUN}
-function endGame(won){if(won)texts.push({x:W/2,y:L.hy+(L.yb-L.hy)*.35,t:"ФІНІШ!",life:1.8,col:"#ffd23f",huge:true});st.phase="end";st.won=won;st.vT=won?V_RUN*.6:0;st.endT=st.t;SND.stop();SND.sfx(won?"win":"lose");st.expr=won?"joy":"ouch";st.exprT=99;
+function endGame(won){if(won)texts.push({x:W/2,y:L.hy+(L.yb-L.hy)*.35,t:"ФІНІШ!",life:1.8,col:"#ffd23f",huge:true});st.phase="end";st.won=won;st.lbP=recFinish(won);st.vT=won?V_RUN*.6:0;st.endT=st.t;SND.stop();SND.sfx(won?"win":"lose");st.expr=won?"joy":"ouch";st.exprT=99;
   setTimeout(()=>{if(st&&st.phase==="end")showEnd()},won?1700:900)}
 function setSlow(v){st.slow=v;const b=$('[data-a="slow"]');if(b){b.setAttribute("aria-pressed",v);b.classList.toggle("on",v)}
   if(st.phase==="ask")st.vT=askV();toast(v?"🐢 Повільніше: на кожне завдання вдвічі більше часу.":"Звичайна швидкість.","info")}
@@ -3181,9 +3191,15 @@ function showEnd(){
     <p class="gr-muted">${won?"Усі подарунки зібрано — новорічне диво відбулося.":`Правильних відповідей: ${st.score} з ${NEED}. Спробуй ще раз!`}</p>
     <div class="gr-stats"><div><b>${st.score}</b><span>${pl(st.score,"бал","бали","балів")}</span></div><div><b>${st.lives}<i class="gr-mf">${IC.flake}</i></b><span>${pl(st.lives,"сніжинка","сніжинки","сніжинок")}</span></div><div><b>${st.wrong}</b><span>${pl(st.wrong,"помилка","помилки","помилок")}</span></div><div><b>${tm}</b><span>час</span></div></div>
     ${rec&&st.score>0?`<p class="gr-rec">⭐ Новий рекорд!</p>`:best?`<p class="gr-muted small">Рекорд: ${best.score} ${pl(best.score,"бал","бали","балів")}</p>`:""}
+    <p class="gr-lbp" hidden></p>
     <div class="gr-row"><button class="gr-b gr-b-main" data-a="again">Грати ще</button><button class="gr-b" data-a="exit">До розділів</button></div></div>
     ${reviewHtml()}</div>`,"end");
   setTimeout(()=>{const b=root&&root.querySelector('[data-a="again"]');if(b)b.focus()},40);
+  const P0=st.lbP;
+  if(P0&&hooks.place)Promise.resolve(hooks.place(P0)).then(res=>{
+    const el=root&&st&&st.lbP===P0&&root.querySelector(".gr-lbp");if(!el||!res)return;el.hidden=false;
+    el.innerHTML=res.sus?"Ця спроба не потрапила в рейтинг (надто швидко).":`<span aria-hidden="true">🏆</span> Місце в рейтингу тижня: <b>${res.pos}</b> з ${res.total}${res.tries>1?` <span class="gr-dim">(рахується перша спроба)</span>`:""} <button class="gr-link" data-a="lb">Відкрити рейтинг</button>`;
+  }).catch(()=>{});
 }
 function reviewHtml(){
   const m=st.miss;
@@ -3206,6 +3222,7 @@ function onClick(e){const b=e.target.closest("[data-a]");if(!b||!root.contains(b
   if(a==="slow"){setSlow(!st.slow);return}
   if(a==="snd"){SND.enabled=!SND.enabled;b.innerHTML=SND.enabled?IC.snd:IC.mute;if(SND.enabled&&isLive()&&!st.paused)SND.start();return}
   if(a==="next"){afterOops();return}
+  if(a==="lb"){if(hooks.openLb)hooks.openLb();return}
 }
 function unmountAndExit(){const f=onExit;unmount();if(f)f()}
 function laneAt(x,y){const s=clamp((y-L.hy)/(L.yb-L.hy),.42,1.4);const X=(x-L.cx)/(L.K*s);return X<-.5?0:X>.5?2:1}
@@ -3691,7 +3708,16 @@ const grinchOk=()=>ADMIN||!CF.grinchHidden();
 const grinchChapter=()=>grinchOk()?`<section class="chapter gr-chap"><h3>Розділ 5. Прогресії${CF.grinchHidden()?' <span class="tag warn">Сховано</span>':""}</h3><div class="levels">
    <div class="lv gr-lv"><span class="t">Грінч і прогресії</span><div class="row"></div>
    <div class="btn-row"><button class="btn btn-primary" style="min-height:42px;padding:6px 12px" data-act="grinch">Грати</button></div><img alt="" src="${OWL.GRINCH_ART.uri(OWL.GRINCH_ART.headOnly("grin"))}"></div></div></section>`:"";
-RENDER.grinch=function(){if(!grinchOk()){go("map");return}if(OWL.GRINCH.mounted&&view().querySelector(".gr"))return;view().innerHTML=`<div class="gr"></div>`;OWL.GRINCH.mount(view().querySelector(".gr"),{onExit:()=>go("map")})};
+/* Грінч у рейтингу: окремий «рівень» 12 на сервері; поки розділ схований — спроби не записуються */
+const GR_LV=12,GR_NAME="Розділ 5. Грінч і прогресії";let GRA=null;
+const grRec={
+  recStart(){GRA=null;if(CF.grinchHidden()||!CL||!CL.enabled||!CL.user)return;GRA={cp:CL.roundStart(GR_LV).catch(()=>null),sent:false}},
+  recFinish(r){const a=GRA;if(!a||a.sent)return null;a.sent=true;return a.cp.then(id=>id?CL.roundFinish(id,r):null).catch(()=>null)},
+  async place(p){const ok=await p;if(ok===false)return{sus:true};if(!ok||!CL||!CL.user)return null;
+    let rows=null;try{rows=await CL.lb(GR_LV,"week")}catch(e){}if(!rows)return null;const me=rows.find(x=>x.me);return me?{pos:me.pos,total:Math.max(rows.length,me.pos),tries:me.tries}:null},
+  openLb:()=>openLeaderboard(GR_LV)
+};
+RENDER.grinch=function(){if(!grinchOk()){go("map");return}if(OWL.GRINCH.mounted&&view().querySelector(".gr"))return;view().innerHTML=`<div class="gr"></div>`;OWL.GRINCH.mount(view().querySelector(".gr"),{onExit:()=>go("map"),...grRec})};
 /* ---------- ARCADE MAP ---------- */
 const TRIG_LV=ARCADE.LEVELS.findIndex(l=>l.skill==="trig-values");
 function playTir(){startRound(TRIG_LV,{tir:true})}
@@ -4074,14 +4100,15 @@ async function resultPlace(r){
   const b=el2.querySelector("[data-act=lbOpen]");if(b)b.onclick=()=>openLeaderboard(r.level);
 }
 async function openLeaderboard(lv){
-  const vis=CF.visible();
-  if(lv!=null)LB.lv=lv;if(LB.lv==null||!vis.includes(LB.lv))LB.lv=vis.includes(nextLevel())?nextLevel():vis[0];
+  const vis=CF.visible(),grOn=grinchOk(),okLv=v=>vis.includes(v)||(v===GR_LV&&grOn);
+  if(lv!=null)LB.lv=lv;if(LB.lv==null||!okLv(LB.lv))LB.lv=vis.includes(nextLevel())?nextLevel():vis[0];
+  const isGr=()=>LB.lv===GR_LV;
   const L=ARCADE.LEVELS;
   const end=ST.weekStart(now())+7*ST.DAY,left=end-now(),dd=Math.floor(left/864e5),hh=Math.floor(left%864e5/36e5);
   const head=()=>`<h2>${IC.trophy.replace("<svg",'<svg width="28" height="28" style="vertical-align:-5px"')} Рейтинг</h2>
-    <label class="lb-lv"><span class="sr">Рівень</span><select id="lbLv">${vis.map(i=>`<option value="${i}"${i===LB.lv?" selected":""}>${i+1}. ${esc(L[i].name)}</option>`).join("")}</select></label>
+    <label class="lb-lv"><span class="sr">Рівень</span><select id="lbLv">${vis.map(i=>`<option value="${i}"${i===LB.lv?" selected":""}>${i+1}. ${esc(L[i].name)}</option>`).join("")}${grOn?`<option value="${GR_LV}"${isGr()?" selected":""}>${GR_NAME}${CF.grinchHidden()?" (сховано)":""}</option>`:""}</select></label>
     <div class="lb-tabs" role="tablist"><button class="lb-tab${LB.per==="week"?" on":""}" role="tab" aria-selected="${LB.per==="week"}" data-act="per" data-p="week">Тиждень</button><button class="lb-tab${LB.per==="all"?" on":""}" role="tab" aria-selected="${LB.per==="all"}" data-act="per" data-p="all">За весь час</button></div>
-    <p class="muted small">Рахується лише перша спроба. Спершу бали (правильна відповідь +1, сердечко після перемоги +1), при рівних балах вище той, хто швидше.${LB.per==="week"?` Новий тиждень через ${dd} д ${hh} год.`:""}</p>`;
+    <p class="muted small">Рахується лише перша спроба. Спершу бали (правильна відповідь +1, ${isGr()?"сніжинка після фінішу +1":"сердечко після перемоги +1"}), при рівних балах вище той, хто швидше.${isGr()&&CF.grinchHidden()?" Поки розділ схований, спроби не записуються.":""}${LB.per==="week"?` Новий тиждень через ${dd} д ${hh} год.`:""}</p>`;
   const close=`<button class="btn btn-primary" data-act="close">Закрити</button>`;
   const cls=p=>p===1?" gold":p===2?" silver":p===3?" bronze":"";
   const row=(r,pin)=>`<div class="lb-row${r.me?" me":""}${pin?" pin":""}${cls(r.pos)}" data-pid="${esc(r.pid)}"><span class="lb-pos">${r.pos}</span>
@@ -4096,8 +4123,8 @@ async function openLeaderboard(lv){
     if(!rows){setModalHtml(m,head()+`<p class="err">Не вдалося завантажити рейтинг. Перевір інтернет або попроси адміна оновити базу.</p>`+close);return}
     const top=rows.filter(r=>r.pos<=50),me=rows.find(r=>r.me);
     setModalHtml(m,head()+(rows.length?`<div class="lb-head"><span class="lb-pos">#</span><span class="lb-name">Нік</span><b class="lb-pts">Бали</b><span class="lb-sec">Час</span><span class="lb-date">Дата</span></div>
-      <div class="lb-list">${top.map(r=>row(r)).join("")}</div>${me?row(me,true):CL.user?`<p class="small muted">Тебе ще немає в цьому рейтингу. Зіграй рівень — і перша спроба потрапить сюди.</p>`:""}`
-      :`<p class="muted">${LB.per==="week"?"Цього тижня на цьому рівні ще ніхто не грав.":"На цьому рівні ще ніхто не грав."} Будь першим!</p>`)+close);
+      <div class="lb-list">${top.map(r=>row(r)).join("")}</div>${me?row(me,true):CL.user?`<p class="small muted">Тебе ще немає в цьому рейтингу. Зіграй ${isGr()?"гру «Грінч»":"рівень"} — і перша спроба потрапить сюди.</p>`:""}`
+      :`<p class="muted">${LB.per==="week"?`Цього тижня ${isGr()?"у цій грі":"на цьому рівні"} ще ніхто не грав.`:`${isGr()?"У цій грі":"На цьому рівні"} ще ніхто не грав.`} Будь першим!</p>`)+close);
   };
   const tries=async b=>{
     const pid=b.dataset.pid,box=m.el.querySelector(`.lb-tries[data-for="${CSS.escape(pid)}"]`);if(!box)return;
