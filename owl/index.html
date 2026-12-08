@@ -2552,11 +2552,12 @@ function cleanItems(a){if(!Array.isArray(a))return[];const seen=new Set();return
 function cleanCustom(c){if(!c||typeof c!=="object")return null;const items=cleanItems(c.items),rule=str(c.rule,140).trim();
   if(!rule||items.filter(i=>i.ok).length<2||items.filter(i=>!i.ok).length<2)return null;return{rule,items}}
 function clean(o){
-  const C={v:1,hidden:{lv:[],tir:false,d:false,w:false},lv:{},tir:null};
+  const C={v:1,hidden:{lv:[],tir:false,d:false,w:false,grinch:true},lv:{},tir:null};
   if(!o||typeof o!=="object")return C;
   const h=o.hidden&&typeof o.hidden==="object"?o.hidden:{};
   C.hidden.lv=Array.isArray(h.lv)?[...new Set(h.lv.filter(i=>Number.isInteger(i)&&i>=0&&i<L.length))].sort((a,b)=>a-b):[];
   C.hidden.tir=!!h.tir;C.hidden.d=!!h.d;C.hidden.w=!!h.w;
+  C.hidden.grinch=h.grinch!==false;                         // гра «Грінч» схована, доки адмін не відкриє
   if(C.hidden.lv.length>=L.length)C.hidden.lv=[];          // хоча б один рівень завжди видно
   if(o.lv&&typeof o.lv==="object")for(const k of Object.keys(o.lv)){const i=+k;if(!(Number.isInteger(i)&&i>=0&&i<L.length))continue;
     const e=o.lv[k]&&typeof o.lv[k]==="object"?o.lv[k]:{};const r={};
@@ -2590,7 +2591,7 @@ function sample(i,n=24,math=0){if(L[i]&&L[i].tir)return tirSample(n);const l=ORI
   return{rule,items}}
 function tirSample(n=24){const pool=A.tirSet(),R=OWL.makeRng(OWL.newSeed()),rule=OWL.ARC.TIR_RULES[0],items=[];
   for(const ok of [true,false])R.shuffle(pool.filter(x=>rule.f(x.v)===ok)).slice(0,n/2).forEach(x=>items.push({t:x.t,ok,why:`${x.w} — ${ok?rule.yes:rule.no}`}));return{rule:rule.txt,items}}
-OWL.CFG={apply,clean,get:()=>CUR,isHidden,visible,cacheLoad,cacheSave,toLines,fromLines,sample,tirSample,ORIG};
+OWL.CFG={apply,clean,get:()=>CUR,isHidden,visible,grinchHidden:()=>CUR.hidden.grinch!==false,cacheLoad,cacheSave,toLines,fromLines,sample,tirSample,ORIG};
 })();
 
 /* ---- grinch-art.js ---- */
@@ -3590,9 +3591,9 @@ RENDER.home=function(){
   refreshBadges();
 };
 
-/* ---------- РОЗДІЛ 5: ГРІНЧ (поки бачать лише адміни) ---------- */
-const grinchOk=()=>ADMIN_BUILD||!!(CL&&CL.admin);
-const grinchChapter=()=>grinchOk()?`<section class="chapter gr-chap"><h3>Розділ 5. Прогресії <span class="tag warn">Сховано · бачать лише адміни</span></h3><div class="levels">
+/* ---------- РОЗДІЛ 5: ГРІНЧ (схований, доки адмін не відкриє в «Редакторі рівнів») ---------- */
+const grinchOk=()=>ADMIN||!CF.grinchHidden();
+const grinchChapter=()=>grinchOk()?`<section class="chapter gr-chap"><h3>Розділ 5. Прогресії${CF.grinchHidden()?' <span class="tag warn">Сховано</span>':""}</h3><div class="levels">
    <div class="lv gr-lv"><span class="t">Грінч і прогресії</span><div class="row small muted">3 сніжинки · 7 правильних</div>
    <div class="btn-row"><button class="btn btn-primary" style="min-height:42px;padding:6px 12px" data-act="grinch">Грати</button></div><img alt="" src="${OWL.GRINCH_ART.uri(OWL.GRINCH_ART.headOnly("grin"))}"></div></div></section>`:"";
 RENDER.grinch=function(){if(!grinchOk()){go("map");return}if(OWL.GRINCH.mounted&&view().querySelector(".gr"))return;view().innerHTML=`<div class="gr"></div>`;OWL.GRINCH.mount(view().querySelector(".gr"),{onExit:()=>go("map")})};
@@ -3762,10 +3763,11 @@ RENDER.editor=function(){
   const L=ARCADE.LEVELS,O=CF.ORIG,H=EDIT.hidden;
   const row=(key,num,name,sub,hidden,custom)=>`<div class="ed-row${hidden?" off":""}"><div class="ed-info"><b>${num}${esc(name)}</b><span class="small muted">${esc(sub)}${custom?' · <span class="tag good">власні вирази</span>':""}</span></div>
     <label class="ed-sw"><input type="checkbox" data-act="edShow" data-k="${key}" ${hidden?"":"checked"}> Показувати</label>
-    ${key==="d"||key==="w"?"":`<button class="btn btn-ghost" style="min-height:40px" data-act="edOpen" data-k="${key}">Змінити</button>`}</div>`;
+    ${key==="d"||key==="w"||key==="grinch"?"":`<button class="btn btn-ghost" style="min-height:40px" data-act="edOpen" data-k="${key}">Змінити</button>`}</div>`;
   view().innerHTML=`<div class="wrap">${topbar(true,"Редактор рівнів")}
    <div class="notice info"><div>Тут можна сховати рівні, змінити назву, підказку, правило і всі вирази. Після «Опублікувати» зміни побачать усі гравці на сайті.</div></div>
-   <div class="card">${O.map((o,i)=>{const e=EDIT.lv[i]||{};return row(i,`${i+1}. `,e.name||o.name,e.trains?"Тренує: "+e.trains:"Тренує: "+o.trains,H.lv.includes(i),!!e.custom)}).join("")}</div>
+   <div class="card">${O.map((o,i)=>{const e=EDIT.lv[i]||{};return row(i,`${i+1}. `,e.name||o.name,e.trains?"Тренує: "+e.trains:"Тренує: "+o.trains,H.lv.includes(i),!!e.custom)}).join("")}
+    ${row("grinch","Розділ 5. ","Грінч і прогресії","Гра на прогресії: 3 дороги, 3 сніжинки, 7 правильних",H.grinch!==false,false)}</div>
    <div class="btn-row"><button class="btn btn-primary btn-big" data-act="edPublish">Опублікувати для всіх</button><button class="btn btn-ghost" data-act="edReset">Скасувати зміни</button></div>
    <p class="small muted" id="edState">${JSON.stringify(EDIT)===JSON.stringify(CF.get())?"Змін немає.":"Є неопубліковані зміни."}</p></div>`;
   VACTS={...commonActs,back:()=>{EDIT=null;go("map")},
