@@ -274,6 +274,7 @@ canvas.prev{display:block;width:100%;height:150px;border-radius:12px;background:
 .modal-back{position:fixed;inset:0;background:rgba(30,25,15,.45);display:grid;place-items:center;padding:16px;z-index:50}
 .modal{width:100%;max-width:520px;max-height:calc(100% - 8px);overflow-y:auto;background:var(--card);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
 .modal.wide{max-width:680px}
+.modal>*{flex-shrink:0}
 .modal h2{font-size:24px}
 .qrow{background:var(--paper);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .qrow .top{display:flex;gap:10px;align-items:center;font-weight:700}
@@ -543,6 +544,8 @@ body.tir #world{cursor:none}
 .lb-row.gold .lb-pos,.lb-row.silver .lb-pos,.lb-row.bronze .lb-pos{border-radius:50%;width:28px;height:28px;line-height:28px;color:#fff}
 .lb-row.gold .lb-pos{background:#e0a800}.lb-row.silver .lb-pos{background:#9aa4b1}.lb-row.bronze .lb-pos{background:#c0773a}
 .lb-row.pin{margin-top:8px;position:sticky;bottom:0}
+/* низькі екрани: один спільний скрол у вікні рейтингу, без вкладеного списку і без «липкого» рядка поверх інших */
+@media (max-height:700px){.lb-list{max-height:none;overflow:visible}.lb-row.pin{position:static}}
 .lb-name{display:flex;align-items:center;gap:4px}
 .lb-arr{border:0;background:none;cursor:pointer;font-size:16px;line-height:1;padding:4px 6px;border-radius:8px;color:#a0602a;transition:transform .15s}
 .lb-arr.open{transform:rotate(180deg)}.lb-arr:hover{background:#ffe9d1}
@@ -701,6 +704,13 @@ i.gr-mf{display:inline-block;vertical-align:-2px;margin-left:3px}
 }
 @media (max-width:360px){.gr-btn{height:36px;min-width:36px;padding:0 6px}.gr-btn svg{width:19px;height:19px}.gr-lives{height:36px;padding:2px 4px}.gr-flake{width:20px;height:20px}.gr-score{height:36px;min-width:42px;padding:0 6px}.gr-score b{font-size:17px}.gr-hud{gap:4px}.gr-prog{height:34px}}
 @media (max-height:520px){.gr-por{width:150px}.gr-card{padding:14px}.gr-rules{gap:4px;font-size:14px}}
+@media (max-height:480px){.gr-qin{padding:6px 14px 10px;border-radius:14px}.gr-q .gr-tag{display:none}.gr-qt{font-size:15px;line-height:1.3}.gr-hint{display:none}}
+@media (hover:none) and (pointer:coarse){.gr-keys{display:none}}
+/* кінець гри на низьких екранах: кнопки одразу під статистикою, щоб їх було видно без прокрутки */
+.gr-end .gr-itx{display:flex;flex-direction:column}
+.gr-end .gr-itx>*{flex:none}
+@media (max-height:760px){.gr-end .gr-itx>.gr-row{order:1;margin-bottom:12px}.gr-end .gr-itx>.gr-rec,.gr-end .gr-itx>.gr-muted.small,.gr-end .gr-itx>.gr-lbp{order:2}}
+@media (max-height:700px) and (max-width:640px){.gr-end .gr-por.sm{width:96px}}
 
 /* ============ ЗИМОВЕ ОФОРМЛЕННЯ ============ */
 /* гірлянда вгорі екрана (лише в меню, не в грі) */
@@ -3539,7 +3549,8 @@ function drawParts(c){
 }
 function drawSnow(c){c.fillStyle="#fff";for(let b=0;b<3;b++){c.globalAlpha=.5+b*.22;c.beginPath();for(const f of snow){if((f.z<.34?0:f.z<.67?1:2)!==b)continue;c.moveTo(f.x+f.r,f.y);c.arc(f.x,f.y,f.r,0,7)}c.fill()}c.globalAlpha=1}
 
-OWL.GRINCH={mount,unmount,get mounted(){return mounted},TASKS,_st:()=>st,_choose:choose,_force:(k,v)=>{st[k]=v}};
+OWL.GRINCH={mount,unmount,get mounted(){return mounted},TASKS,_st:()=>st,_choose:choose,_force:(k,v)=>{st[k]=v},
+  _gifts:()=>st?st.gifts.map(g=>{const p=P(g.lane-1,g.d);return{lane:g.lane,ok:g.ok,x:p.x,y:p.y,sc:p.sc,lb:g._lb?{x:g._lb.x,y:g._lb.y,s:g._lb.s,sc:g._lb.sc}:null}}):[]};
 })();
 
 /* ---- ui.js ---- */
