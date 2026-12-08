@@ -671,6 +671,19 @@ i.gr-mf{display:inline-block;vertical-align:-2px;margin-left:3px}
 @media (max-width:360px){.gr-btn{height:36px;min-width:36px;padding:0 6px}.gr-btn svg{width:19px;height:19px}.gr-lives{height:36px;padding:2px 4px}.gr-flake{width:20px;height:20px}.gr-score{height:36px;min-width:42px;padding:0 6px}.gr-score b{font-size:17px}.gr-hud{gap:4px}.gr-prog{height:34px}}
 @media (max-height:520px){.gr-por{width:150px}.gr-card{padding:14px}.gr-rules{gap:4px;font-size:14px}}
 
+/* ============ ЗИМОВЕ ОФОРМЛЕННЯ ============ */
+/* гірлянда вгорі екрана (лише в меню, не в грі) */
+#app::before{content:"";position:fixed;left:0;right:0;top:0;height:30px;z-index:4;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='30' viewBox='0 0 160 30'%3E%3Cpath d='M0 3 Q40 20 80 3 Q120 20 160 3' fill='none' stroke='%232d4a3a' stroke-width='1.6'/%3E%3Crect x='7.8' y='6.2' width='4.4' height='3.2' rx='1' fill='%233c4a40'/%3E%3Cellipse cx='10.0' cy='13.7' rx='4.2' ry='6' fill='%23ff4d5e'/%3E%3Cellipse cx='8.6' cy='11.7' rx='1.2' ry='2' fill='%23ffffff' opacity='.7'/%3E%3Crect x='27.8' y='10.5' width='4.4' height='3.2' rx='1' fill='%233c4a40'/%3E%3Cellipse cx='30.0' cy='18.0' rx='4.2' ry='6' fill='%23ffd23f'/%3E%3Cellipse cx='28.6' cy='16.0' rx='1.2' ry='2' fill='%23ffffff' opacity='.7'/%3E%3Crect x='47.8' y='10.5' width='4.4' height='3.2' rx='1' fill='%233c4a40'/%3E%3Cellipse cx='50.0' cy='18.0' rx='4.2' ry='6' fill='%234fc3ff'/%3E%3Cellipse cx='48.6' cy='16.0' rx='1.2' ry='2' fill='%23ffffff' opacity='.7'/%3E%3Crect x='67.8' y='6.2' width='4.4' height='3.2' rx='1' fill='%233c4a40'/%3E%3Cellipse cx='70.0' cy='13.7' rx='4.2' ry='6' fill='%237be38a'/%3E%3Cellipse cx='68.6' cy='11.7' rx='1.2' ry='2' fill='%23ffffff' opacity='.7'/%3E%3Crect x='87.8' y='6.2' width='4.4' height='3.2' rx='1' fill='%233c4a40'/%3E%3Cellipse cx='90.0' cy='13.7' rx='4.2' ry='6' fill='%23ff9cf0'/%3E%3Cellipse cx='88.6' cy='11.7' rx='1.2' ry='2' fill='%23ffffff' opacity='.7'/%3E%3Crect x='107.8' y='10.5' width='4.4' height='3.2' rx='1' fill='%233c4a40'/%3E%3Cellipse cx='110.0' cy='18.0' rx='4.2' ry='6' fill='%23ffd23f'/%3E%3Cellipse cx='108.6' cy='16.0' rx='1.2' ry='2' fill='%23ffffff' opacity='.7'/%3E%3Crect x='127.8' y='10.5' width='4.4' height='3.2' rx='1' fill='%233c4a40'/%3E%3Cellipse cx='130.0' cy='18.0' rx='4.2' ry='6' fill='%23ff4d5e'/%3E%3Cellipse cx='128.6' cy='16.0' rx='1.2' ry='2' fill='%23ffffff' opacity='.7'/%3E%3Crect x='147.8' y='6.2' width='4.4' height='3.2' rx='1' fill='%233c4a40'/%3E%3Cellipse cx='150.0' cy='13.7' rx='4.2' ry='6' fill='%234fc3ff'/%3E%3Cellipse cx='148.6' cy='11.7' rx='1.2' ry='2' fill='%23ffffff' opacity='.7'/%3E%3C/svg%3E") repeat-x 0 0/160px 30px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18));animation:xmasTw 2.4s ease-in-out infinite}
+@keyframes xmasTw{50%{filter:drop-shadow(0 2px 3px rgba(0,0,0,.18)) brightness(1.18) saturate(1.15)}}
+body.game #app::before,body.paper #app::before{display:none}
+body.reduce #app::before{animation:none}
+.wrap{padding-top:30px}
+/* сніг на картках */
+.next,.chapter h3{position:relative}
+.next::before,.lv::before,.chapter h3::before{content:"";position:absolute;left:12px;right:12px;top:-9px;height:14px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='14' viewBox='0 0 64 14'%3E%3Cpath d='M0 8 Q5 2 11 6 Q16 0 23 5 Q29 1 35 6 Q41 0 48 5 Q54 1 59 6 Q62 4 64 8 V14 H0Z' fill='%23ffffff'/%3E%3C/svg%3E") repeat-x 0 0/64px 14px;filter:drop-shadow(0 1px 0 rgba(140,175,210,.55))}
+.chapter h3::before{left:6px;right:6px;top:-8px;height:12px;background-size:48px 12px}
+.logo::after{content:" ❄";font-size:.55em;vertical-align:.45em;color:#7cc0ff;text-shadow:0 0 10px rgba(124,192,255,.7)}
+
 </style>
 <div id="app">
   <canvas id="world" aria-hidden="true"></canvas>
@@ -2079,6 +2092,7 @@ function tirU(G,it){const T=G.tir;return((it.col/T.cols+T.off[it.row])%1+1)%1}
 /* ---------------- малювання ---------------- */
 const PAL={
   "owl-brown":{body:"#8a5426",dark:"#6f411b",belly:"#f6dfba",disc:"#f0d2a6",feather:"#d9b98d"},
+  "owl-winter":{body:"#8a5426",dark:"#6f411b",belly:"#f6dfba",disc:"#f0d2a6",feather:"#d9b98d",acc:["scarf"],scarf:["#e3263a","#fff7f0"]},
   "owl-snow":{body:"#e9edf2",dark:"#b9c3cf",belly:"#ffffff",disc:"#f7f9fb",feather:"#c8d0da"},
   "owl-ginger":{body:"#c8641e",dark:"#9c4a12",belly:"#fde4c4",disc:"#f6caa0",feather:"#e2a46b"},
   "owl-scholar":{body:"#7d6a58",dark:"#5e4d3e",belly:"#efe3cf",disc:"#e6d7bf",feather:"#c9b79d",acc:["glasses","bowtie"],accCol:"#ff8a00"},
@@ -2109,6 +2123,7 @@ const BG={
   "bg-candy":{sky:["#ffc3e1","#ffe3f1","#fff6fb"],sun:"#fff0a0",far:"#ffd0e8",trees:["#ff8fc6","#8fe3d1","#c8a8ff"],hill:"#ffb3da",near:"#ffc8e5",flower:["#ffffff","#fff07a"],round:true,lolli:true},
   "bg-galaxy":{sky:["#0a0420","#2a0f5c","#5a2a8a"],sun:null,far:"#2a1a4a",trees:["#1a0d33","#26124a","#120826"],hill:"#2d1a52",near:"#3a2266",flower:["#ffd6ff","#9fe7ff"],stars:true,nebula:true,planet:true},
   "bg-crystal":{sky:["#1b2a6b","#5a4bb0","#b89cf0"],sun:null,moon:"#f2e8ff",far:"#4a3a8a",trees:["#6a4fc8","#3fc8e0","#b06ae8"],hill:"#5a46a8",near:"#6c56bc",flower:["#e6fbff","#ffc8f5"],stars:true,mountains:true,mcol:["#8f7ad8","#7a64c8","#a08ce0"],crystals:true,round:true},
+  "bg-xmas":{sky:["#86bde6","#cfe6f7","#f4f9fd"],sun:"#fff4cc",far:"#e3edf7",trees:["#2f6b55","#3a7a60","#275a48"],hill:"#eef4fa",near:"#fbfdff",flower:["#cfe0f2","#ffffff"],xmas:true,mountains:true,mcol:["#a9c3dc","#9bb7d3","#b6cde3"]},
   "bg-evening":{sky:["#3c4f86","#c27aa0","#f6c08a"],sun:"#ffe0a0",far:"#5f7d82",trees:["#24453f","#2d544a","#1b3632"],hill:"#3d6b4f",near:"#4c7c55",flower:["#fff6d8","#ffd166"]},
 };
 const BASK={
@@ -2201,6 +2216,7 @@ function Renderer(cv){
       g.fillStyle="#fbfdff";g.beginPath();g.moveTo(bx,top);g.lineTo(bx-bw*.11,top+H*.07);g.lineTo(bx-bw*.04,top+H*.06);g.lineTo(bx,top+H*.08);g.lineTo(bx+bw*.05,top+H*.055);g.lineTo(bx+bw*.11,top+H*.07);g.closePath();g.fill()}}
     const hill=(y0,amp,col,ph)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W+20;x+=16)g.lineTo(x,y0+Math.sin(x/W*Math.PI*1.5+ph)*amp+Math.sin(x/150+ph*3)*amp*.25);g.lineTo(W,H);g.closePath();g.fill()};
     hill(H*.66,H*.04,P.far,.4);
+    if(P.xmas){xmasBg(g,W,H,rnd,P,hill);V.bg=b;return}
     /* ялинки й листяні дерева */
     const pine=(x,y,h,col)=>{g.fillStyle=col;for(let k=0;k<3;k++){const w=h*(.55-k*.12),yy=y-h*k*.28;g.beginPath();g.moveTo(x-w/2,yy);g.lineTo(x+w/2,yy);g.lineTo(x,yy-h*.5);g.closePath();g.fill()}};
     for(let x=-20;x<W+30;x+=18+rnd()*22){const ty=H*.74+Math.sin(x/80)*6,s=(30+rnd()*40)*V.SC,col=P.trees[Math.floor(rnd()*3)];
@@ -2216,6 +2232,54 @@ function Renderer(cv){
     if(P.snow){g.fillStyle="rgba(255,255,255,.85)";for(let i=0;i<W*H/5000;i++){g.beginPath();g.arc(rnd()*W,rnd()*H*.8,1+rnd()*2,0,7);g.fill()}}
     V.bg=b;
   };
+  /* ЗИМА: засніжений ліс, село з вогниками, сніговик і святкова ялинка */
+  function xmasBg(g,W,H,rnd,P,hill){
+    const SC=V.SC;
+    // хатки на далекому пагорбі
+    const house=(x,y,s)=>{g.fillStyle="#8a5a44";g.fillRect(x-9*s,y-10*s,18*s,10*s);g.fillStyle="#6b4434";g.fillRect(x+3*s,y-16*s,3.5*s,6*s);
+      g.fillStyle="#ffffff";g.beginPath();g.moveTo(x-12*s,y-9*s);g.lineTo(x,y-19*s);g.lineTo(x+12*s,y-9*s);g.quadraticCurveTo(x,y-11*s,x-12*s,y-9*s);g.fill();
+      g.fillStyle="#ffd36b";g.fillRect(x-6*s,y-7*s,3.6*s,3.6*s);g.fillRect(x+2.4*s,y-7*s,3.6*s,3.6*s);
+      g.fillStyle="rgba(255,255,255,.55)";for(let k=0;k<3;k++){g.beginPath();g.arc(x+4.7*s+k*2.5*s,y-19*s-k*5*s,(2.2+k*.9)*s,0,7);g.fill()}};
+    for(const fx of [.07,.13,.31,.58,.79,.92])house(W*fx,H*.66+Math.sin(W*fx/W*Math.PI*1.5+.4)*H*.04+4,clamp(SC,.7,1.1));
+    // засніжена ялинка
+    const LC=["#ff4d5e","#ffd23f","#4fc3ff","#7be38a"];
+    const spine=(x,y,h,col,lights,star)=>{
+      g.fillStyle="#5a3a22";g.fillRect(x-h*.04,y-h*.08,h*.08,h*.1);
+      for(let k=0;k<3;k++){const w=h*(.6-k*.14),yy=y-h*k*.27,th=h*.46;
+        g.fillStyle=col;g.beginPath();g.moveTo(x-w/2,yy);g.quadraticCurveTo(x,yy+h*.04,x+w/2,yy);g.lineTo(x,yy-th);g.closePath();g.fill();
+        g.fillStyle="#ffffff";g.beginPath();g.moveTo(x-w*.27,yy-th*.5);g.lineTo(x,yy-th);g.lineTo(x+w*.27,yy-th*.5);
+        g.quadraticCurveTo(x+w*.17,yy-th*.42,x+w*.09,yy-th*.5);g.quadraticCurveTo(x,yy-th*.4,x-w*.09,yy-th*.5);g.quadraticCurveTo(x-w*.17,yy-th*.42,x-w*.27,yy-th*.5);g.fill();
+        g.fillStyle="rgba(255,255,255,.95)";g.beginPath();g.moveTo(x-w/2,yy);g.quadraticCurveTo(x-w*.35,yy-h*.05,x-w*.2,yy-h*.01);g.quadraticCurveTo(x,yy-h*.05,x+w*.2,yy-h*.01);g.quadraticCurveTo(x+w*.35,yy-h*.05,x+w/2,yy);g.quadraticCurveTo(x,yy+h*.03,x-w/2,yy);g.fill();
+        if(lights)for(let j=0;j<4;j++){const u=(j+.5)/4,lx=x-w*.4+w*.8*u,ly=yy-h*.06-Math.sin(u*Math.PI)*h*.03;g.fillStyle=LC[(j+k)%4];g.globalAlpha=.35;g.beginPath();g.arc(lx,ly,h*.035,0,7);g.fill();g.globalAlpha=1;g.beginPath();g.arc(lx,ly,Math.max(1.2,h*.018),0,7);g.fill()}}
+      if(star)star5(g,x,y-h*1.02,h*.07,"#ffd23f")};
+    for(let x=-20;x<W+30;x+=16+rnd()*20){const ty=H*.74+Math.sin(x/80)*6,s=(30+rnd()*40)*SC;spine(x,ty,s*1.5,P.trees[Math.floor(rnd()*3)],rnd()<.18,rnd()<.12)}
+    hill(H*.8,H*.028,P.hill,1.7);
+    // м'яка синя тінь на снігу
+    let sg=g.createLinearGradient(0,H*.8,0,H);sg.addColorStop(0,"rgba(150,185,220,.25)");sg.addColorStop(1,"rgba(150,185,220,0)");g.fillStyle=sg;g.fillRect(0,H*.78,W,H*.22);
+    hill(H*.885,H*.016,P.near,2.6);
+    // сніговик зліва і святкова ялинка справа
+    const gy=H*.9;
+    const snowman=(x,y,s)=>{g.fillStyle="rgba(120,160,200,.25)";g.beginPath();g.ellipse(x,y+2*s,30*s,6*s,0,0,7);g.fill();
+      for(const [cy,r] of [[-22,24],[-58,18],[-86,13]]){const bg=g.createRadialGradient(x-r*.35,y+cy*s-r*.35*s,r*.1*s,x,y+cy*s,r*s);bg.addColorStop(0,"#ffffff");bg.addColorStop(1,"#d3e2f2");g.fillStyle=bg;g.beginPath();g.arc(x,y+cy*s,r*s,0,7);g.fill()}
+      g.fillStyle="#2b2f3a";for(const cy of [-50,-62])g.beginPath(),g.arc(x,y+cy*s,2.2*s,0,7),g.fill();
+      g.beginPath();g.arc(x-4.5*s,y-90*s,2*s,0,7);g.arc(x+4.5*s,y-90*s,2*s,0,7);g.fill();
+      g.fillStyle="#ff8a00";g.beginPath();g.moveTo(x,y-86*s);g.lineTo(x+14*s,y-83*s);g.lineTo(x,y-81*s);g.fill();
+      g.fillStyle="#e3263a";g.fillRect(x-15*s,y-74*s,30*s,6*s);g.fillRect(x+6*s,y-72*s,6*s,16*s);
+      g.fillStyle="#2b2f3a";g.fillRect(x-14*s,y-99*s,28*s,4*s);g.fillRect(x-9*s,y-118*s,18*s,20*s);g.fillStyle="#e3263a";g.fillRect(x-9*s,y-104*s,18*s,4*s);
+      g.strokeStyle="#6b4434";g.lineWidth=2.4*s;g.lineCap="round";g.beginPath();g.moveTo(x-16*s,y-60*s);g.lineTo(x-34*s,y-74*s);g.moveTo(x+16*s,y-60*s);g.lineTo(x+34*s,y-72*s);g.stroke()};
+    const bigTree=(x,y,s)=>{const h=150*s;g.fillStyle="rgba(120,160,200,.25)";g.beginPath();g.ellipse(x,y+2*s,50*s,8*s,0,0,7);g.fill();
+      spine(x,y,h,"#2a6b4f",false,false);
+      const cols=LC;for(let i=0;i<22;i++){const a=i/22,ty=y-h*(.1+a*.78),bw=h*.55*(1-a*.85),px=x+Math.sin(i*2.1)*bw*.42;g.fillStyle=cols[i%4];g.globalAlpha=.35;g.beginPath();g.arc(px,ty,4.2*s,0,7);g.fill();g.globalAlpha=1;g.beginPath();g.arc(px,ty,2.2*s,0,7);g.fill()}
+      for(const [dx,bw,bh,c1,c2] of [[-26,22,16,"#e3263a","#ffd23f"],[0,26,20,"#2a6fe0","#ffffff"],[26,20,14,"#1f9d55","#e3263a"]]){g.fillStyle=c1;g.fillRect(x+dx*s-bw*s/2,y-bh*s,bw*s,bh*s);g.fillStyle=c2;g.fillRect(x+dx*s-2*s,y-bh*s,4*s,bh*s);g.fillRect(x+dx*s-bw*s/2,y-bh*s*.62,bw*s,3*s)}
+      star5(g,x,y-h*1.02,10*s,"#ffd23f")};
+    const ds=clamp(SC*(W<560?.7:1),.55,1.1);
+    snowman(Math.max(40*ds,W*.07),gy,ds);
+    bigTree(W-Math.max(56*ds,W*.08),gy,ds);
+    // іскорки на снігу
+    for(let i=0;i<W*H/3200;i++){const x=rnd()*W,y=H*.83+rnd()*H*.17;g.fillStyle=P.flower[rnd()<.7?0:1];g.beginPath();g.arc(x,y,.8+rnd()*1.4,0,7);g.fill()}
+    for(let i=0;i<W/60;i++){const x=rnd()*W,y=H*.84+rnd()*H*.15;star4(g,x,y,1.4+rnd()*1.2,"rgba(255,255,255,.95)")}
+  }
+  function star5(c,x,y,r,col){c.fillStyle=col;c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath();c.fill()}
   function cloud(x,y,w,h){
     const r=h/2;ctx.beginPath();
     if(ctx.roundRect)ctx.roundRect(x-w/2,y-h/2,w,h,r);else ctx.rect(x-w/2,y-h/2,w,h);
@@ -2399,6 +2463,8 @@ function Renderer(cv){
     ctx.restore();
   }
   V.update=function(dt,G,keys){
+    if((BG[V.bgId]||{}).xmas&&!V.reduce){const n=Math.round(clamp(V.W*V.H/9000,40,150));if(!V.snowP||V.snowP.length!==n){V.snowP=[];for(let i=0;i<n;i++){const z=Math.random();V.snowP.push({x:Math.random()*V.W,y:Math.random()*V.H,z,r:.9+z*z*2.6,vy:18+z*42,ph:Math.random()*6.3})}}
+      const t=V.owl.t;for(const f of V.snowP){f.y+=f.vy*dt;f.x+=Math.sin(t*.8+f.ph)*12*f.z*dt;if(f.y>V.H+6){f.y=-6;f.x=Math.random()*V.W}if(f.x<-6)f.x=V.W+6;else if(f.x>V.W+6)f.x=-6}}
     const o=V.owl;o.t+=dt;
     if(o.blink>0)o.blink-=dt;else if(Math.random()<dt*.35)o.blink=.14;
     if(o.moodT>0){o.moodT-=dt;if(o.moodT<=0)o.mood=0}
@@ -2436,6 +2502,7 @@ function Renderer(cv){
     const {W,H}=V;ctx.setTransform(V.DPR,0,0,V.DPR,0,0);
     if(V.bg)ctx.drawImage(V.bg,0,0,W,H);
     const BP=BG[V.bgId]||{};ctx.globalAlpha=BP.stars?.12:BP.clouds?.6:.8;ctx.fillStyle="#fff";for(const c of V.deco){const w=110*c.s*V.SC*1.4,h=42*c.s*V.SC*1.2;cloud(c.x*W,c.y*H,w,h);ctx.fill()}ctx.globalAlpha=1;
+    if(BP.xmas&&!V.reduce&&V.snowP){ctx.fillStyle="#fff";for(let b=0;b<2;b++){ctx.globalAlpha=b?.95:.6;ctx.beginPath();for(const f of V.snowP){if((f.z>.55)!==!!b)continue;ctx.moveTo(f.x+f.r,f.y);ctx.arc(f.x,f.y,f.r,0,7)}ctx.fill()}ctx.globalAlpha=1}
     ctx.save();
     V.shk={x:0,y:0};if(V.shake>0&&!V.reduce){V.shk={x:(Math.random()-.5)*10*V.shake/.3,y:(Math.random()-.5)*6*V.shake/.3};ctx.translate(V.shk.x,V.shk.y)}
     V.G=G;
@@ -3828,7 +3895,9 @@ RENDER.result=function({res}){
 
 /* скіни прибрано: завжди стандартна сова, кошик і фон */
 function tickPreviews(){}
-function applyCosmetics(){if(!V)return;V.owlId="owl-brown";V.basketId="basket-classic";if(V.bgId!=="bg-summer"){V.bgId="bg-summer";V.buildBg()}V._still=false}
+/* зимове оформлення: засніжений фон, сніг і сова в шарфі */
+const SEASON_BG="bg-xmas",SEASON_OWL="owl-winter";
+function applyCosmetics(){if(!V)return;V.owlId=SEASON_OWL;V.basketId="basket-classic";if(V.bgId!==SEASON_BG){V.bgId=SEASON_BG;V.buildBg()}V._still=false}
 
 /* ---------- АКАУНТ (вхід за поштою, без листа) ---------- */
 function accountCard(){
