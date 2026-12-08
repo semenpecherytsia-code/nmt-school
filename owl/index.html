@@ -3594,7 +3594,7 @@ RENDER.home=function(){
 /* ---------- РОЗДІЛ 5: ГРІНЧ (схований, доки адмін не відкриє в «Редакторі рівнів») ---------- */
 const grinchOk=()=>ADMIN||!CF.grinchHidden();
 const grinchChapter=()=>grinchOk()?`<section class="chapter gr-chap"><h3>Розділ 5. Прогресії${CF.grinchHidden()?' <span class="tag warn">Сховано</span>':""}</h3><div class="levels">
-   <div class="lv gr-lv"><span class="t">Грінч і прогресії</span><div class="row small muted">3 сніжинки · 7 правильних</div>
+   <div class="lv gr-lv"><span class="t">Грінч і прогресії</span><div class="row"></div>
    <div class="btn-row"><button class="btn btn-primary" style="min-height:42px;padding:6px 12px" data-act="grinch">Грати</button></div><img alt="" src="${OWL.GRINCH_ART.uri(OWL.GRINCH_ART.headOnly("grin"))}"></div></div></section>`:"";
 RENDER.grinch=function(){if(!grinchOk()){go("map");return}if(OWL.GRINCH.mounted&&view().querySelector(".gr"))return;view().innerHTML=`<div class="gr"></div>`;OWL.GRINCH.mount(view().querySelector(".gr"),{onExit:()=>go("map")})};
 /* ---------- ARCADE MAP ---------- */
