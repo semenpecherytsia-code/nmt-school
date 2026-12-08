@@ -2840,7 +2840,6 @@ const easeBack=t=>{const c=1.7;t=clamp(t,0,1)-1;return 1+t*t*((c+1)*t+c)};
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const IC={
   flake:`<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke-linecap="round" fill="none"><g stroke="#bfe9ff" stroke-width="4">${[0,60,120].map(a=>`<path transform="rotate(${a} 24 24)" d="M24 4v40M24 10l-5-5M24 10l5-5M24 38l-5 5M24 38l5 5M24 17l-6-4M24 17l6-4M24 31l-6 4M24 31l6 4"/>`).join("")}</g><g stroke="#fff" stroke-width="1.6">${[0,60,120].map(a=>`<path transform="rotate(${a} 24 24)" d="M24 5v38"/>`).join("")}</g></g><circle cx="24" cy="24" r="4" fill="#fff"/></svg>`,
-  pause:`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>`,
   play:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>`,
   snail:`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h15a3 3 0 0 0 3-3V9"/><circle cx="11" cy="12" r="5"/><path d="M11 12a2 2 0 1 1 2-2M21 9l1-3M19 9l-1-3"/></svg>`,
   snd:`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`,
@@ -2880,7 +2879,6 @@ function html(){
       <span class="gr-cnt"><span class="gr-ic">${IC.gift}</span><b class="gr-n">0</b> / ${NEED}</span></div>
     <div class="gr-score"><small>Бали</small><b class="gr-pts">0</b></div>
     <button class="gr-btn" data-a="slow" aria-pressed="false" aria-label="Повільніше" title="Повільніше">${IC.snail}<span class="gr-lbl">Повільніше</span></button>
-    <button class="gr-btn" data-a="pause" aria-label="Пауза" title="Пауза (пробіл)">${IC.pause}</button>
     <button class="gr-btn" data-a="snd" aria-label="Звук" title="Музика">${SND.enabled?IC.snd:IC.mute}</button>
   </div>
   <div class="gr-q" aria-live="polite"><div class="gr-qin"><span class="gr-tag"></span><div class="gr-qt"></div><div class="gr-timer"><i></i></div></div></div>
@@ -2907,7 +2905,7 @@ function unmount(){
   window.removeEventListener("resize",resize);window.removeEventListener("keydown",onKey);document.removeEventListener("visibilitychange",onVis);
   if(root){root.removeEventListener("click",onClick);root.innerHTML=""}root=null;
 }
-function onVis(){if(document.hidden&&st&&isLive())setPause(true)}
+function onVis(){if(!st)return;if(document.hidden)SND.stop();else if(isLive())SND.start()}   // паузи немає: у фоні лише вимикаємо музику
 const isLive=()=>st&&["run","ask","dash","finish"].includes(st.phase);
 
 function resize(){
@@ -3021,12 +3019,6 @@ function afterOops(){if(!st||st.phase!=="oops")return;hideOv();st.expr="grin";st
   st.phase="run";st.runT=1.1;st.vT=V_RUN}
 function endGame(won){if(won)texts.push({x:W/2,y:L.hy+(L.yb-L.hy)*.35,t:"ФІНІШ!",life:1.8,col:"#ffd23f",huge:true});st.phase="end";st.won=won;st.vT=won?V_RUN*.6:0;st.endT=st.t;SND.stop();SND.sfx(won?"win":"lose");st.expr=won?"joy":"ouch";st.exprT=99;
   setTimeout(()=>{if(st&&st.phase==="end")showEnd()},won?1700:900)}
-function setPause(v){if(!st||(!isLive()&&v))return;st.paused=v;
-  const b=$('[data-a="pause"]');if(b){b.innerHTML=v?IC.play:IC.pause;b.setAttribute("aria-label",v?"Продовжити":"Пауза")}
-  if(v){SND.duck(true);showOv(`<div class="gr-card gr-small"><h2>Пауза</h2><p class="gr-muted">Грінч чекає. Умова лишається вгорі — можна подумати.</p>
-    <div class="gr-row"><button class="gr-b gr-b-main" data-a="resume">${IC.play} Продовжити</button><button class="gr-b" data-a="exit">Вийти</button></div></div>`,"pause");
-    const r=root.querySelector('[data-a="resume"]');if(r)r.focus()}
-  else{SND.duck(false);hideOv()}}
 function setSlow(v){st.slow=v;const b=$('[data-a="slow"]');if(b){b.setAttribute("aria-pressed",v);b.classList.toggle("on",v)}
   if(st.phase==="ask")st.vT=askV();toast(v?"🐢 Повільніше: на кожне завдання вдвічі більше часу.":"Звичайна швидкість.","info")}
 
@@ -3067,7 +3059,7 @@ function showIntro(){
       <li><span>👆</span><span>Натисни на дорогу з правильною відповіддю<span class="gr-keys"> (або клавіші 1, 2, 3)</span>.</span></li>
       <li><span class="gr-mf">${IC.flake}</span><span>Помилка — мінус сніжинка. Їх лише три!</span></li>
       <li><span>🏁</span><span>${NEED} правильних відповідей — і Грінч на фініші.</span></li>
-      <li><span>🐢</span><span>Не встигаєш? Тисни «Повільніше» або паузу.</span></li>
+      <li><span>🐢</span><span>Не встигаєш? Тисни «Повільніше» — часу стане вдвічі більше.</span></li>
     </ul>
     <label class="gr-chk"><input type="checkbox" data-a="slowChk"${st.slow?" checked":""}> Почати повільніше (60 с на завдання)</label>
     <div class="gr-row"><button class="gr-b gr-b-main" data-a="start">Почати гру</button><button class="gr-b" data-a="exit">До розділів</button></div></div></div>`,"intro");
@@ -3105,8 +3097,6 @@ function onClick(e){const b=e.target.closest("[data-a]");if(!b||!root.contains(b
   if(a==="exit"){unmountAndExit();return}
   if(a==="start"){const c=root.querySelector('[data-a="slowChk"]');startGame();if(c&&c.checked)setSlow(true);return}
   if(a==="again"){const s=st.slow;startGame();if(s)setSlow(true);return}
-  if(a==="pause"){if(st.paused)setPause(false);else setPause(true);return}
-  if(a==="resume"){setPause(false);return}
   if(a==="slow"){setSlow(!st.slow);return}
   if(a==="snd"){SND.enabled=!SND.enabled;b.innerHTML=SND.enabled?IC.snd:IC.mute;if(SND.enabled&&isLive()&&!st.paused)SND.start();return}
   if(a==="next"){afterOops();return}
@@ -3117,7 +3107,6 @@ function onDown(e){if(!st||st.paused)return;if(st.phase==="ask"){choose(laneAt(e
 function onMove(e){hover=st&&st.phase==="ask"&&e.pointerType==="mouse"?laneAt(e.offsetX,e.offsetY):-1;cv.style.cursor=hover>=0?"pointer":""}
 function onKey(e){if(!mounted||!st)return;const k=e.key;
   if(st.phase==="oops"&&(k==="Enter"||k===" ")){e.preventDefault();afterOops();return}
-  if(k===" "||k==="p"||k==="P"||k==="з"||k==="З"||k==="Escape"){if(isLive()||st.paused){e.preventDefault();setPause(!st.paused)}return}
   if(st.phase!=="ask"||st.paused)return;
   const m={"1":0,"2":1,"3":2,ArrowLeft:0,ArrowDown:1,ArrowUp:1,ArrowRight:2,a:0,s:1,d:2,"ф":0,"і":1,"в":2}[k];
   if(m!=null){e.preventDefault();choose(m)}}
