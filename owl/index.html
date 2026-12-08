@@ -587,6 +587,7 @@ body.tir #world{cursor:none}
 .gr-fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#7dff8a,#ffd23f);box-shadow:0 0 10px rgba(180,255,140,.6);transition:width .6s cubic-bezier(.3,1.4,.5,1)}
 .gr-dot{position:absolute;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:rgba(255,255,255,.35)}
 .gr-dot.on{background:#fff;box-shadow:0 0 8px #fff}
+.gr-dot.bad{background:#ff6b6b;box-shadow:0 0 6px #ff6b6b}
 .gr-face{position:absolute;top:50%;left:0;width:34px;height:34px;margin:-19px 0 0 -17px;transition:left .6s cubic-bezier(.3,1.4,.5,1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .gr-fin{position:absolute;right:-20px;top:50%;transform:translateY(-55%);font-size:18px}
 .gr-cnt{display:flex;align-items:center;gap:4px;font-weight:800;font-size:15px;white-space:nowrap;color:#dff0ff}
@@ -2872,11 +2873,12 @@ OWL.GRINCH_ART={PARTS,full,headOnly,uri};
 /* ============================================================
    GRINCH — «Грінч і прогресії» (Розділ 5, поки лише для адмінів).
    Грінч біжить трьома дорогами; вгорі умова, на дорогах подарунки
-   з варіантами. 3 сніжинки-життя, 7 правильних — фініш.
+   з варіантами. 3 сніжинки-життя; 12 задач (кожна один раз) — фініш.
+   Бали: +1 за правильну, після фінішу +1 за кожну сніжинку (макс. 12 + 3).
    ============================================================ */
 (function(){
 const ART=OWL.GRINCH_ART;
-const NEED=7,LIVES=3,T_BASE=30;
+const LIVES=3,T_BASE=30;
 const F=4,D0=4.4,DHIT=.42,V_RUN=5.2,V_DASH=9,RW=1.55;
 
 /* ---------- задачі (з файлу «Прогресії») ---------- */
@@ -2895,6 +2897,7 @@ const TASKS=[
  {tag:"Геометрична прогресія",q:`У геометричній прогресії (b<sub>n</sub>) відомо, що b<sub>1</sub> = 3, b<sub>4</sub> = ${fr("b<sub>5</sub>","2")}. Знайдіть b<sub>4</sub>.`,o:["2","12","24"],a:2,why:`q = ${fr("b<sub>5</sub>","b<sub>4</sub>")} = 2, b<sub>4</sub> = 3·2<sup>3</sup> = 24.`},
  {tag:"Арифметична прогресія",q:`Знайдіть суму перших 8 членів арифметичної прогресії (a<sub>n</sub>), якщо a<sub>1</sub> = −6, a<sub>8</sub> = 18.`,o:["−96","48","96"],a:1,why:`S<sub>8</sub> = ${fr("−6 + 18","2")}·8 = 48.`},
 ];
+const TOTAL=TASKS.length;   // 12: гра проходить усі задачі по одному разу
 
 /* ---------- звук: «Jingle Bells» (народна, 1857) + ефекти ---------- */
 const SND=(function(){
@@ -2972,7 +2975,7 @@ function loadImages(){
 }
 
 function newState(){
-  return{phase:"intro",lives:LIVES,score:0,wrong:0,miss:[],order:shuffle(TASKS.map((_,i)=>i)),qn:0,task:null,gifts:[],choice:-1,
+  return{phase:"intro",lives:LIVES,score:0,wrong:0,done:0,res:[],miss:[],order:shuffle(TASKS.map((_,i)=>i)),qn:0,task:null,gifts:[],choice:-1,
     pos:0,v:0,vT:0,gx:0,gxT:0,legPh:0,expr:"grin",exprT:0,shake:0,flash:0,flashCol:"255,80,80",
     t:0,el:0,runT:0,slow:false,paused:false,finishU:null,won:false,endT:0,treeGrow:0,fw:0,lastTick:0};
 }
@@ -2983,8 +2986,8 @@ function html(){
   <div class="gr-hud" role="group" aria-label="Стан гри">
     <button class="gr-btn" data-a="exit" aria-label="Вийти до розділів" title="Вийти">${IC.close}</button>
     <div class="gr-lives" aria-label="Сніжинки-життя">${[0,1,2].map(i=>`<span class="gr-flake" data-i="${i}">${IC.flake}</span>`).join("")}</div>
-    <div class="gr-prog"><div class="gr-track"><i class="gr-fill"></i>${Array.from({length:NEED},(_,i)=>`<b class="gr-dot" style="left:${(i+1)/NEED*100}%"></b>`).join("")}<img class="gr-face" alt="" src="${ART.uri(ART.headOnly("grin"))}"><span class="gr-fin" aria-hidden="true">🏁</span></div>
-      <span class="gr-cnt"><span class="gr-ic">${IC.gift}</span><b class="gr-n">0</b> / ${NEED}</span></div>
+    <div class="gr-prog"><div class="gr-track"><i class="gr-fill"></i>${Array.from({length:TOTAL},(_,i)=>`<b class="gr-dot" style="left:${(i+1)/TOTAL*100}%"></b>`).join("")}<img class="gr-face" alt="" src="${ART.uri(ART.headOnly("grin"))}"><span class="gr-fin" aria-hidden="true">🏁</span></div>
+      <span class="gr-cnt"><span class="gr-ic">${IC.gift}</span><b class="gr-n">0</b> / ${TOTAL}</span></div>
     <div class="gr-score"><small>Бали</small><b class="gr-pts">0</b></div>
     <button class="gr-btn" data-a="slow" aria-pressed="false" aria-label="Повільніше" title="Повільніше">${IC.snail}<span class="gr-lbl">Повільніше</span></button>
     <button class="gr-btn" data-a="snd" aria-label="Звук" title="Музика">${SND.enabled?IC.snd:IC.mute}</button>
@@ -3088,12 +3091,12 @@ function mkDecor(side,u){const r=Math.random();let kind="pine",X=side*rnd(2.35,4
 function recStart(){st.recOn=false;st.recDone=false;st.lbP=null;try{if(hooks.recStart){hooks.recStart();st.recOn=true}}catch(e){}}
 function recFinish(won){if(!st||!st.recOn||st.recDone)return null;st.recDone=true;
   try{return hooks.recFinish?hooks.recFinish({correct:st.score,lives:st.lives,won:!!won,el:st.el}):null}catch(e){return null}}
-function recAbort(){if(st&&st.recOn&&!st.recDone&&st.phase!=="end")recFinish(st.score>=NEED)}   // вийшов посеред гри — спроба теж рахується
+function recAbort(){if(st&&st.recOn&&!st.recDone&&st.phase!=="end")recFinish(st.phase==="finish")}   // вийшов посеред гри — спроба теж рахується (перемога — лише якщо вже біжить до фінішу)
 window.addEventListener("pagehide",()=>{if(mounted)recAbort()});
 function startGame(){st=newState();recStart();st.phase="run";st.runT=1.1;st.v=0;st.vT=V_RUN;hideOv();updHud();SND.start();setQ(null);
   for(const k of decor)k.u=k.u;parts=[];texts=[]}
 function nextQuestion(){
-  if(st.qn>=st.order.length)st.order=st.order.concat(shuffle(TASKS.map((_,i)=>i)));
+  if(st.qn>=TOTAL){toFinish();return}
   const t=TASKS[st.order[st.qn++]];st.task=t;st.choice=-1;
   const lanes=shuffle([0,1,2]);const cols=shuffle(GIFT_COL.slice());
   st.gifts=t.o.map((lab,i)=>({lane:lanes[i],label:lab,ok:i===t.a,d:D0,born:st.t,state:"idle",col:cols[i],open:0,alpha:1}));
@@ -3110,16 +3113,16 @@ function choose(l){
 function resolve(timeout){
   const g=st.gifts.find(x=>x.lane===st.choice);const okG=st.gifts.find(x=>x.ok);
   if(!timeout&&g&&g.ok){
-    st.score++;g.state="open";g.openT=st.t;burst(g,true);SND.sfx("ok");
+    st.score++;st.done++;st.res.push(1);g.state="open";g.openT=st.t;burst(g,true);SND.sfx("ok");
     for(const o of st.gifts)if(o!==g){o.state="fade"}
     st.expr="joy";st.exprT=1;flashScreen("120,255,160");
     const p=P(st.gx,0);texts.push({x:p.x,y:p.y-gH()*1.05,t:"+1",life:1.2,col:"#ffe14a",big:true});
     toast(`<b>Правильно!</b> ${st.task.why}`,"good");
     updHud();setQ(null);
-    if(st.score>=NEED){st.phase="finish";st.finishU=st.pos+6.5;st.vT=V_RUN*1.15}
+    if(st.done>=TOTAL)toFinish()
     else{st.phase="run";st.runT=1.5;st.vT=V_RUN}
   }else{
-    st.lives--;st.wrong++;
+    st.lives--;st.wrong++;st.done++;st.res.push(0);
     st.miss.push({t:st.task,pick:!timeout&&g?g.label:null});
     if(g){g.state="coal";g.openT=st.t;burst(g,false)}
     for(const o of st.gifts)if(o!==g)o.state=o.ok?"reveal":"fade";
@@ -3131,8 +3134,11 @@ function resolve(timeout){
 }
 function afterOops(){if(!st||st.phase!=="oops")return;hideOv();st.expr="grin";st.exprT=0;st.gifts=[];setQ(null);
   if(st.lives<=0){endGame(false);return}
+  if(st.done>=TOTAL){toFinish();return}
   st.phase="run";st.runT=1.1;st.vT=V_RUN}
-function endGame(won){if(won)texts.push({x:W/2,y:L.hy+(L.yb-L.hy)*.35,t:"ФІНІШ!",life:1.8,col:"#ffd23f",huge:true});st.phase="end";st.won=won;st.lbP=recFinish(won);st.vT=won?V_RUN*.6:0;st.endT=st.t;SND.stop();SND.sfx(won?"win":"lose");st.expr=won?"joy":"ouch";st.exprT=99;
+function toFinish(){st.phase="finish";st.finishU=st.pos+6.5;st.vT=V_RUN*1.15}
+const totalPts=()=>st.score+(st.won?st.lives:0);   // як у рейтингу: відповіді + сніжинки після фінішу
+function endGame(won){if(won)texts.push({x:W/2,y:L.hy+(L.yb-L.hy)*.35,t:"ФІНІШ!",life:1.8,col:"#ffd23f",huge:true});st.phase="end";st.won=won;updHud();st.lbP=recFinish(won);st.vT=won?V_RUN*.6:0;st.endT=st.t;SND.stop();SND.sfx(won?"win":"lose");st.expr=won?"joy":"ouch";st.exprT=99;
   setTimeout(()=>{if(st&&st.phase==="end")showEnd()},won?1700:900)}
 function setSlow(v){st.slow=v;const b=$('[data-a="slow"]');if(b){b.setAttribute("aria-pressed",v);b.classList.toggle("on",v)}
   if(st.phase==="ask")st.vT=askV();toast(v?"🐢 Повільніше: на кожне завдання вдвічі більше часу.":"Звичайна швидкість.","info")}
@@ -3151,9 +3157,9 @@ function toast(h,kind){const t=$(".gr-toast");if(!t)return;t.innerHTML=h;t.class
 function updHud(hit){
   if(!root)return;
   root.querySelectorAll(".gr-flake").forEach((el,i)=>{const lost=i>=st.lives;if(lost&&!el.classList.contains("lost")&&hit){el.classList.add("break");setTimeout(()=>el.classList.remove("break"),700)}el.classList.toggle("lost",lost)});
-  const n=$(".gr-n"),pts=$(".gr-pts");if(n)n.textContent=st.score;if(pts){if(pts.textContent!==String(st.score)){pts.classList.remove("bump");void pts.offsetWidth;pts.classList.add("bump")}pts.textContent=st.score}
-  const fr=st.score/NEED;const fi=$(".gr-fill"),fa=$(".gr-face");if(fi)fi.style.width=fr*100+"%";if(fa)fa.style.left=fr*100+"%";
-  root.querySelectorAll(".gr-dot").forEach((d,i)=>d.classList.toggle("on",i<st.score));
+  const sp=st.phase==="end"?totalPts():st.score;const n=$(".gr-n"),pts=$(".gr-pts");if(n)n.textContent=st.score;if(pts){if(pts.textContent!==String(sp)){pts.classList.remove("bump");void pts.offsetWidth;pts.classList.add("bump")}pts.textContent=sp}
+  const fr=st.done/TOTAL;const fi=$(".gr-fill"),fa=$(".gr-face");if(fi)fi.style.width=fr*100+"%";if(fa)fa.style.left=fr*100+"%";
+  root.querySelectorAll(".gr-dot").forEach((d,i)=>{d.classList.toggle("on",st.res[i]===1);d.classList.toggle("bad",st.res[i]===0)});
 }
 function setQ(t){const q=$(".gr-q");if(!q)return;
   if(!t){q.classList.remove("on");return}
@@ -3173,7 +3179,7 @@ function showIntro(){
       <li><span>🎁</span><span>Угорі — умова, на трьох дорогах — подарунки з відповідями.</span></li>
       <li><span>👆</span><span>Натисни на дорогу з правильною відповіддю<span class="gr-keys"> (або клавіші 1, 2, 3)</span>.</span></li>
       <li><span class="gr-mf">${IC.flake}</span><span>Помилка — мінус сніжинка. Їх лише три!</span></li>
-      <li><span>🏁</span><span>${NEED} правильних відповідей — і Грінч на фініші.</span></li>
+      <li><span>🏁</span><span>${TOTAL} завдань, за кожну правильну відповідь +1 бал. Пройди всі — і Грінч на фініші.</span></li>
       <li><span>🐢</span><span>Не встигаєш? Тисни «Повільніше» — часу стане вдвічі більше.</span></li>
     </ul>
     <label class="gr-chk"><input type="checkbox" data-a="slowChk"${st.slow?" checked":""}> Почати повільніше (60 с на завдання)</label>
@@ -3193,14 +3199,15 @@ function showOops(timeout,okG){
 function showEnd(){
   const won=st.won,sec=Math.round(st.el);const tm=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}`;
   let best=null;try{best=JSON.parse(localStorage.getItem("owl-grinch-best")||"null")}catch(e){}
-  const cur={score:st.score,lives:st.lives,sec};let rec=false;
-  if(!best||cur.score>best.score||(cur.score===best.score&&(cur.lives>best.lives||(cur.lives===best.lives&&cur.sec<best.sec)))){rec=true;try{localStorage.setItem("owl-grinch-best",JSON.stringify(cur))}catch(e){}}
+  const bp=b=>(b.score||0)+(b.lives||0);   // бали рекорду як у рейтингу: відповіді + сніжинки (після програшу сніжинок 0)
+  const cur={score:st.score,lives:st.lives,sec},pts=totalPts();let rec=false;
+  if(!best||bp(cur)>bp(best)||(bp(cur)===bp(best)&&cur.sec<best.sec)){rec=true;try{localStorage.setItem("owl-grinch-best",JSON.stringify(cur))}catch(e){}}
   showOv(`<div class="gr-card gr-end ${won?"win":"lose"}${st.miss.length?" has-rv":""}">
     <div class="gr-por sm"><img alt="" src="${ART.uri(ART.full(won?"joy":"ouch"))}"></div>
     <div class="gr-itx"><p class="gr-eye">${won?"Фініш!":"Гру завершено"}</p><h2>${won?"Грінч добіг до фінішу!":"Сніжинки закінчились"}</h2>
-    <p class="gr-muted">${won?"Усі подарунки зібрано — новорічне диво відбулося.":`Правильних відповідей: ${st.score} з ${NEED}. Спробуй ще раз!`}</p>
-    <div class="gr-stats"><div><b>${st.score}</b><span>${pl(st.score,"бал","бали","балів")}</span></div><div><b>${st.lives}<i class="gr-mf">${IC.flake}</i></b><span>${pl(st.lives,"сніжинка","сніжинки","сніжинок")}</span></div><div><b>${st.wrong}</b><span>${pl(st.wrong,"помилка","помилки","помилок")}</span></div><div><b>${tm}</b><span>час</span></div></div>
-    ${rec&&st.score>0?`<p class="gr-rec">⭐ Новий рекорд!</p>`:best?`<p class="gr-muted small">Рекорд: ${best.score} ${pl(best.score,"бал","бали","балів")}</p>`:""}
+    <p class="gr-muted">${won?(st.score===TOTAL?`Усі ${TOTAL} подарунків зібрано — новорічне диво відбулося!`:`Правильних відповідей: ${st.score} з ${TOTAL}.`)+(st.lives?` Бали: ${st.score} за відповіді + ${st.lives} за ${pl(st.lives,"сніжинку","сніжинки","сніжинок")}.`:""):`Правильних відповідей: ${st.score} з ${TOTAL}. Спробуй ще раз!`}</p>
+    <div class="gr-stats"><div><b>${pts}</b><span>${pl(pts,"бал","бали","балів")}</span></div><div><b>${st.lives}<i class="gr-mf">${IC.flake}</i></b><span>${pl(st.lives,"сніжинка","сніжинки","сніжинок")}</span></div><div><b>${st.wrong}</b><span>${pl(st.wrong,"помилка","помилки","помилок")}</span></div><div><b>${tm}</b><span>час</span></div></div>
+    ${rec&&st.score>0?`<p class="gr-rec">⭐ Новий рекорд!</p>`:best?`<p class="gr-muted small">Рекорд: ${bp(best)} ${pl(bp(best),"бал","бали","балів")}</p>`:""}
     <p class="gr-lbp" hidden></p>
     <div class="gr-row"><button class="gr-b gr-b-main" data-a="again">Грати ще</button><button class="gr-b" data-a="exit">До розділів</button></div></div>
     ${reviewHtml()}</div>`,"end");
@@ -3330,7 +3337,7 @@ function drawAurora(c){
 }
 /* велика ялинка на горизонті — росте з кожним правильним */
 function drawBigTree(c){
-  const gr=st.score/NEED;st.treeGrow=lerp(st.treeGrow,gr,.04);
+  const gr=st.score/TOTAL;st.treeGrow=lerp(st.treeGrow,gr,.04);
   const h=L.K*(.55+st.treeGrow*1.1),w=h*.5,x=L.cx,y=L.hy+2;
   c.save();
   const glow=c.createRadialGradient(x,y-h*.5,0,x,y-h*.5,h*.9);glow.addColorStop(0,"rgba(255,220,120,.28)");glow.addColorStop(1,"rgba(255,220,120,0)");c.fillStyle=glow;c.fillRect(x-h,y-h*1.5,h*2,h*1.6);
@@ -3899,7 +3906,7 @@ RENDER.editor=function(){
   view().innerHTML=`<div class="wrap">${topbar(true,"Редактор рівнів")}
    <div class="notice info"><div>Тут можна сховати рівні, змінити назву, підказку, правило і всі вирази. Після «Опублікувати» зміни побачать усі гравці на сайті.</div></div>
    <div class="card">${O.map((o,i)=>{const e=EDIT.lv[i]||{};return row(i,`${i+1}. `,e.name||o.name,e.trains?"Тренує: "+e.trains:"Тренує: "+o.trains,H.lv.includes(i),!!e.custom)}).join("")}
-    ${row("grinch","Розділ 5. ","Грінч і прогресії","Гра на прогресії: 3 дороги, 3 сніжинки, 7 правильних",H.grinch!==false,false)}</div>
+    ${row("grinch","Розділ 5. ","Грінч і прогресії","Гра на прогресії: 3 дороги, 3 сніжинки, 12 завдань",H.grinch!==false,false)}</div>
    <div class="btn-row"><button class="btn btn-primary btn-big" data-act="edPublish">Опублікувати для всіх</button><button class="btn btn-ghost" data-act="edReset">Скасувати зміни</button></div>
    <p class="small muted" id="edState">${JSON.stringify(EDIT)===JSON.stringify(CF.get())?"Змін немає.":"Є неопубліковані зміни."}</p></div>`;
   VACTS={...commonActs,back:()=>{EDIT=null;go("map")},
