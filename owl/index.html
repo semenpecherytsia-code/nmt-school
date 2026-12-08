@@ -726,6 +726,14 @@ body.reduce #app::before{animation:none}
 .chapter h3::before{left:6px;right:6px;top:-8px;height:12px;background-size:48px 12px}
 .logo::after{content:" ❄";font-size:.55em;vertical-align:.45em;color:#7cc0ff;text-shadow:0 0 10px rgba(124,192,255,.7)}
 
+/* плашка «Вийшла нова версія гри» (автооновлення) */
+.upd-bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:120;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:16px;background:#fff;color:var(--ink);border:2px solid #ffd5a8;box-shadow:0 12px 30px rgba(0,0,0,.25);font-weight:700;font-size:15px;animation:upd-in .35s ease-out}
+.upd-bar .btn{min-height:40px;padding:6px 16px;font-size:15px;white-space:nowrap}
+.upd-x{border:0;background:none;font-size:18px;line-height:1;padding:8px;cursor:pointer;color:var(--muted);border-radius:10px}
+.upd-x:hover{background:#fff3e3}
+@keyframes upd-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.upd-bar{animation:none}}
+
 </style>
 <div id="app">
   <canvas id="world" aria-hidden="true"></canvas>
@@ -734,6 +742,7 @@ body.reduce #app::before{animation:none}
 </div>
 <script>
 "use strict";
+const OWL_BUILD="ae7697c7cdc8";
 /* ---- core.js ---- */
 /* ============================================================
    CORE — чисті функції без DOM: випадковість, дроби, формат,
@@ -3664,6 +3673,7 @@ function go(name,params={}){
   if(V)V.hideOwl=name==="shop";
   RENDER[name](params);
   if(name!=="game"&&streakReady)setTimeout(checkStreak,350);
+  if(name!=="game"&&name!=="grinch")UPD.later();
   if(name!=="game")view().scrollTop=0;
   const h=view().querySelector("h1,h2");if(h&&name!=="game"){h.setAttribute("tabindex","-1");try{h.focus({preventScroll:true})}catch(e){}}
 }
@@ -4281,11 +4291,47 @@ let fatalShown=false;
 function showFatal(err){if(fatalShown)return;fatalShown=true;openModal({label:"Помилка",html:`<h2>Щось пішло не так</h2><p>Раунд зупинено, але прогрес збережено.</p><p class="small muted">${esc(err&&err.message||err)}</p><button class="btn btn-primary" data-act="ok">На головну</button>`,acts:{ok:()=>{closeAllModals();fatalShown=false;go("home")}}})}
 
 function loadConfig(){CF.cacheLoad();if(!CL||!CL.onWeb)return;CL.configGet().then(d=>{CF.cacheSave(d);CF.apply(d);if(screen!=="game"&&screen!=="editor")rerender()}).catch(e=>console.warn("config",e.message))}
+/* ---------- АВТООНОВЛЕННЯ: сайт сам підхоплює нову версію, без Ctrl+F5 ----------
+   build.py вшиває OWL_BUILD (хеш коду) і кладе поруч version.txt з тим самим хешем.
+   Відкрили сторінку, а на сервері новіша версія — тихо перезавантажуємо (один раз на версію).
+   Поки сторінка відкрита — перевіряємо раз на 5 хв і коли повертаються на вкладку;
+   посеред гри не заважаємо, а після гри показуємо плашку «Оновити». */
+const UPD=(()=>{
+  const B=typeof OWL_BUILD==="string"?OWL_BUILD:"";
+  const on=!!(B&&!ADMIN_BUILD&&CL&&CL.onWeb&&window.fetch&&window.URL);
+  const t0=Date.now();let last=0,pend=null,bar=null;
+  const inGame=()=>screen==="game"||screen==="grinch";
+  const typing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value)};
+  const urlFor=v=>{const u=new URL(location.href);u.searchParams.set("v",v);return u.toString()};
+  async function latest(){
+    try{const r=await fetch(new URL("version.txt?t="+Date.now(),location.href).toString(),{cache:"no-store"});if(!r.ok)return null;
+      const v=(await r.text()).trim().split(/\s+/)[0];return /^[0-9a-f]{8,40}$/.test(v)?v:null}catch(e){return null}}
+  function reload(v){
+    if(new URL(location.href).searchParams.get("v")===v)return false;   // цю версію вже пробували — без зациклення
+    try{if(sessionStorage.getItem("owl-upd")===v)return false;sessionStorage.setItem("owl-upd",v)}catch(e){}
+    location.replace(urlFor(v));return true}
+  function show(v){
+    if(bar&&bar.isConnected)return;
+    bar=document.createElement("div");bar.className="upd-bar";bar.setAttribute("role","status");
+    bar.innerHTML=`<span>Вийшла нова версія гри.</span><button class="btn btn-primary" type="button" data-u="go">Оновити</button><button class="upd-x" type="button" data-u="x" aria-label="Закрити">✕</button>`;
+    bar.querySelector('[data-u="go"]').onclick=()=>location.replace(urlFor(v));
+    bar.querySelector('[data-u="x"]').onclick=()=>{bar.remove()};
+    document.body.appendChild(bar)}
+  async function check(boot){
+    if(!on||document.hidden)return;const t=Date.now();if(!boot&&t-last<60000)return;last=t;
+    const v=await latest();if(!v||v===B)return;
+    if(boot&&Date.now()-t0<8000&&screen==="home"&&!typing()&&reload(v))return;
+    if(inGame()){pend=v;return}
+    show(v)}
+  if(on){setInterval(()=>check(false),5*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check(false)})}
+  return{check,later(){if(pend&&!inGame()){const v=pend;pend=null;show(v)}},get on(){return on},build:B,_check:b=>{last=0;return check(b)}};
+})();
 function boot(){
   loadConfig();
   V=ARC.Renderer($("#world"));applyCosmetics();V.resize();applyMotion();initPointer($("#world"));
   go("home");
   requestAnimationFrame(t=>{lastFrame=t;loop(t)});
+  UPD.check(true);
   if(CL)cloudBoot();
   if(!CL||!CL.enabled){streakReady=true;setTimeout(checkStreak,400)}
   // фіксуємо сторінку: без зсуву вкладки, pull-to-refresh і свайпу вбік (Telegram/Instagram/iOS)
@@ -4307,7 +4353,7 @@ function boot(){
   document.addEventListener("visibilitychange",()=>MUS.sync());
 }
 /* тестові гачки */
-OWL.UI={MUS,openLeaderboard,checkStreak,go,startRound,openSettings,pauseGame,get G(){return G},get screen(){return screen},get V(){return V},setState:s=>{S=s},save,closeAllModals,handleEvents};
+OWL.UI={UPD,MUS,openLeaderboard,checkStreak,go,startRound,openSettings,pauseGame,get G(){return G},get screen(){return screen},get V(){return V},setState:s=>{S=s},save,closeAllModals,handleEvents};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();
 
