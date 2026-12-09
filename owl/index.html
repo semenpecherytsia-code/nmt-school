@@ -605,6 +605,7 @@ body.tir #world{cursor:none}
 .gr-tag{display:inline-block;margin:4px 0 6px;padding:3px 12px;border-radius:99px;background:rgba(125,255,170,.14);border:1px solid rgba(125,255,170,.5);color:#9dffc0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .gr-qt{font-size:clamp(17px,2.4vw,25px);font-weight:700;line-height:1.35;color:#fff;text-wrap:balance}
 .gr-qt sub,.gr-why sub{font-size:.65em}.gr-qt sup,.gr-why sup{font-size:.65em}
+.nw{white-space:nowrap}   /* формула не розривається на два рядки */
 .gr-fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;margin:0 2px;font-size:.88em}
 .gr-fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px 1px}
 .gr-timer{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.1)}
@@ -742,7 +743,7 @@ body.reduce #app::before{animation:none}
 </div>
 <script>
 "use strict";
-const OWL_BUILD="ae7697c7cdc8";
+const OWL_BUILD="d9817b1b7496";
 /* ---- core.js ---- */
 /* ============================================================
    CORE — чисті функції без DOM: випадковість, дроби, формат,
@@ -2753,43 +2754,32 @@ const furStrokes=(list,col,w)=>`<g fill="none" stroke="${col}" stroke-width="${w
 /* ---------- голова ---------- */
 const HEAD_C=[120,84];
 const headTable=[[0,50],[25,60],[55,52],[90,40],[125,52],[155,60],[180,50],[215,44],[250,44],[270,46],[290,44],[325,44]];
-const headPath=polarFur(HEAD_C[0],HEAD_C[1],headTable,1.24,48,a=>{a=(a%360+360)%360;if(a>5&&a<75)return 9;if(a>105&&a<175)return 9;if(a>=75&&a<=105)return 7;return 4},11);
+const headPath=polarFur(HEAD_C[0],HEAD_C[1],headTable,1.24,48,a=>{a=(a%360+360)%360;if(a>5&&a<75)return 6.5;if(a>105&&a<175)return 6.5;if(a>=75&&a<=105)return 5.5;return 3.4},11);
 
 function head(expr,P){
   const g=P+"h";
+  // добріший Грінч (Pablo, 09.12): великі білі очі з карими зіницями й відблисками, м'які брови-дуги, рум'янець, мила усмішка
+  const EYE=(cx,cy,rx,ry)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" stroke="${FUR.ln}" stroke-width="2"/>`;
+  const PUP=(cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#6b3f1d"/><circle cx="${cx}" cy="${cy}" r="${r*.52}" fill="#140b04"/><circle cx="${cx+r*.42}" cy="${cy-r*.45}" r="${r*.38}" fill="#fff"/><circle cx="${cx-r*.35}" cy="${cy+r*.42}" r="${r*.16}" fill="#fff" opacity=".85"/>`;
+  const BROW=d=>`<path d="${d}" fill="none" stroke="${FUR.ln}" stroke-width="4.2" stroke-linecap="round"/>`;
   const eyes={
-    grin:`<g>
-      <path d="M86 86 Q99 74 111 84 Q100 96 86 86Z" fill="#fff36a" stroke="${FUR.ln}" stroke-width="2"/>
-      <path d="M154 86 Q141 74 129 84 Q140 96 154 86Z" fill="#fff36a" stroke="${FUR.ln}" stroke-width="2"/>
-      <circle cx="101" cy="85.5" r="5.2" fill="#e3261b"/><circle cx="139" cy="85.5" r="5.2" fill="#e3261b"/>
-      <circle cx="101.5" cy="86" r="2.4" fill="#1a1205"/><circle cx="138.5" cy="86" r="2.4" fill="#1a1205"/>
-      <circle cx="99.6" cy="84" r="1.1" fill="#fff"/><circle cx="137" cy="84" r="1.1" fill="#fff"/>
-      <path d="M84 85 Q99 70 113 82 L111 76 Q98 66 84 80Z" fill="${FUR.mid}" stroke="${FUR.ln}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M156 85 Q141 70 127 82 L129 76 Q142 66 156 80Z" fill="${FUR.mid}" stroke="${FUR.ln}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M74 70 Q90 56 117 74 Q106 70 96 70 Q84 70 74 70Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M166 70 Q150 56 123 74 Q134 70 144 70 Q156 70 166 70Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M78 66l-5-6M86 62l-3-7M95 61l-1-7M162 66l5-6M154 62l3-7M145 61l1-7" stroke="${FUR.dk}" stroke-width="2.4" stroke-linecap="round"/></g>`,
-    ouch:`<g>
-      <ellipse cx="100" cy="85" rx="12" ry="11" fill="#fff36a" stroke="${FUR.ln}" stroke-width="2"/>
-      <ellipse cx="140" cy="85" rx="12" ry="11" fill="#fff36a" stroke="${FUR.ln}" stroke-width="2"/>
-      <circle cx="100" cy="87" r="3.4" fill="#e3261b"/><circle cx="140" cy="87" r="3.4" fill="#e3261b"/>
-      <circle cx="100" cy="87" r="1.5" fill="#1a1205"/><circle cx="140" cy="87" r="1.5" fill="#1a1205"/>
-      <path d="M80 66 Q96 64 113 56 Q104 66 84 72Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M160 66 Q144 64 127 56 Q136 66 156 72Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/></g>`,
-    joy:`<g fill="none" stroke="${FUR.ln}" stroke-width="3.4" stroke-linecap="round">
-      <path d="M88 88 Q100 76 112 87"/><path d="M128 87 Q140 76 152 88"/></g>
-      <path d="M74 68 Q90 54 114 66 Q100 64 76 72Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M166 68 Q150 54 126 66 Q140 64 164 72Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>`
+    grin:`<g>${EYE(100,86,12.5,13.5)}${EYE(140,86,12.5,13.5)}${PUP(102,88,6.8)}${PUP(138,88,6.8)}
+      ${BROW("M86 67 Q99 57 112 64")}${BROW("M154 67 Q141 57 128 64")}</g>`,
+    ouch:`<g>${EYE(100,86,12,13)}${EYE(140,86,12,13)}${PUP(100,90,5.6)}${PUP(140,90,5.6)}
+      ${BROW("M86 66 Q98 64 111 57")}${BROW("M154 66 Q142 64 129 57")}</g>`,
+    joy:`<g fill="none" stroke="${FUR.ln}" stroke-width="3.6" stroke-linecap="round">
+      <path d="M89 89 Q100 77 111 88"/><path d="M129 88 Q140 77 151 89"/></g>
+      ${BROW("M85 65 Q99 54 113 61")}${BROW("M155 65 Q141 54 127 61")}`
   }[expr];
   const mouth={
-    grin:`<path d="M70 103 Q78 108 84 106 Q120 132 156 106 Q162 108 170 103 Q166 112 158 112 Q120 146 82 112 Q74 112 70 103Z" fill="#3d1a12" stroke="${FUR.ln}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M88 111 Q120 128 152 111 L150 116 Q120 133 90 116Z" fill="#fff8e0"/>
-      <path d="M96 128 Q120 140 144 128" fill="none" stroke="${FUR.dk}" stroke-width="2" stroke-linecap="round"/>
-      <path d="M66 99 Q68 106 72 106M174 99 Q172 106 168 106" fill="none" stroke="${FUR.ln}" stroke-width="2.4" stroke-linecap="round"/>`,
-    ouch:`<path d="M92 122 Q100 114 108 121 Q114 126 120 120 Q126 114 132 121 Q138 126 148 118" fill="none" stroke="${FUR.ln}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`,
-    joy:`<path d="M74 104 Q120 112 166 104 Q160 146 120 148 Q80 146 74 104Z" fill="#3d1a12" stroke="${FUR.ln}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M80 107 Q120 114 160 107 L157 116 Q120 122 83 116Z" fill="#fff8e0"/>
-      <path d="M98 138 Q120 128 142 138 Q132 146 120 146 Q108 146 98 138Z" fill="#e0565a"/>`
+    grin:`<path d="M94 108 Q120 116 146 108 Q143 131 120 133 Q97 131 94 108Z" fill="#5a2318" stroke="${FUR.ln}" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M98 110 Q120 117 142 110 L141 115 Q120 121 99 115Z" fill="#fffdf2"/>
+      <path d="M105 125 Q120 118 135 125 Q130 132 120 132 Q110 132 105 125Z" fill="#f07a7a"/>`,
+    ouch:`<ellipse cx="120" cy="121" rx="7.5" ry="8.5" fill="#5a2318" stroke="${FUR.ln}" stroke-width="2.2"/>
+      <ellipse cx="120" cy="125" rx="4.2" ry="3" fill="#f07a7a"/>`,
+    joy:`<path d="M84 106 Q120 115 156 106 Q152 142 120 144 Q88 142 84 106Z" fill="#5a2318" stroke="${FUR.ln}" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M89 108 Q120 116 151 108 L149 115 Q120 122 91 115Z" fill="#fffdf2"/>
+      <path d="M100 136 Q120 126 140 136 Q131 144 120 144 Q109 144 100 136Z" fill="#f07a7a"/>`
   }[expr];
   return `<defs>
     <radialGradient id="${g}F" cx=".46" cy=".42" r=".66"><stop offset="0" stop-color="${FUR.hi}"/><stop offset=".55" stop-color="${FUR.lo}"/><stop offset="1" stop-color="${FUR.dk}"/></radialGradient>
@@ -2797,11 +2787,11 @@ function head(expr,P){
     <radialGradient id="${g}W" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe8f3"/></radialGradient>
    </defs>
    <path d="${headPath}" fill="url(#${g}F)" stroke="${FUR.ln}" stroke-width="2.4" stroke-linejoin="round"/>
-   ${furStrokes(["M70 104q-8 6-12 2","M74 116q-8 6-13 3","M170 104q8 6 12 2","M166 116q8 6 13 3","M112 138q8 6 16 0","M84 128q4 6 10 7","M156 128q-4 6-10 7"],FUR.dk,2)}
-   <ellipse cx="80" cy="102" rx="10" ry="6" fill="#d9ee80" opacity=".45"/><ellipse cx="160" cy="102" rx="10" ry="6" fill="#d9ee80" opacity=".45"/>
+   ${furStrokes(["M70 104q-8 6-12 2","M74 116q-8 6-13 3","M170 104q8 6 12 2","M166 116q8 6 13 3","M112 140q8 5 16 0"],FUR.dk,2)}
+   <ellipse cx="81" cy="106" rx="10" ry="6.5" fill="#ff6f9a" opacity=".55"/><ellipse cx="159" cy="106" rx="10" ry="6.5" fill="#ff6f9a" opacity=".55"/>
    ${eyes}
-   <path d="M112 98 Q120 92 128 98 Q130 104 120 105 Q110 104 112 98Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="1.6"/>
-   <ellipse cx="117" cy="97.5" rx="3" ry="1.6" fill="#c9e46a" opacity=".8"/>
+   <ellipse cx="120" cy="100" rx="7.5" ry="5.5" fill="${FUR.mid}" stroke="${FUR.ln}" stroke-width="1.6"/>
+   <ellipse cx="117.5" cy="98.2" rx="2.6" ry="1.5" fill="#e2f29a" opacity=".9"/>
    ${mouth}
    <path d="M72 44 C66 6 112 -12 154 0 C190 10 206 40 200 72 L188 70 C188 46 174 28 158 30 C162 36 166 40 168 44Z" fill="url(#${g}H)" stroke="#5e0a10" stroke-width="2.2" stroke-linejoin="round"/>
    <path d="M92 14 Q118 0 150 8" fill="none" stroke="#ff8a8a" stroke-width="3" stroke-linecap="round" opacity=".7"/>
@@ -2842,8 +2832,8 @@ function sack(P){
 function hand(x,y,ang,P){ // долоня з довгими тонкими пальцями
   return `<g transform="translate(${x} ${y}) rotate(${ang})">
     <ellipse cx="0" cy="0" rx="8" ry="7" fill="${FUR.lo}" stroke="${FUR.ln}" stroke-width="2"/>
-    <g fill="none" stroke="${FUR.ln}" stroke-width="5.4" stroke-linecap="round"><path d="M-4 5q-3 10 -1 16q2 2 4 0"/><path d="M1 6q1 11 4 16q2 2 4-1"/><path d="M6 3q6 8 10 11"/></g>
-    <g fill="none" stroke="${FUR.lo}" stroke-width="3" stroke-linecap="round"><path d="M-4 5q-3 10 -1 16q2 2 4 0"/><path d="M1 6q1 11 4 16q2 2 4-1"/><path d="M6 3q6 8 10 11"/></g></g>`;
+    <g fill="none" stroke="${FUR.ln}" stroke-width="6.4" stroke-linecap="round"><path d="M-4 5q-2 6 -1 10"/><path d="M1 6q1 6 3 10"/><path d="M6 3q4 5 7 7"/></g>
+    <g fill="none" stroke="${FUR.lo}" stroke-width="3.8" stroke-linecap="round"><path d="M-4 5q-2 6 -1 10"/><path d="M1 6q1 6 3 10"/><path d="M6 3q4 5 7 7"/></g></g>`;
 }
 function armFree(P){
   return `<path d="${limb([[88,150],[70,178],[62,206]],14,10,14,3.2,21)}" fill="${FUR.mid}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>
@@ -2887,24 +2877,26 @@ OWL.GRINCH_ART={PARTS,full,headOnly,uri};
    ============================================================ */
 (function(){
 const ART=OWL.GRINCH_ART;
-const LIVES=3,T_BASE=30;
+const LIVES=3,T_BASE=60;   // 60 с на кожне завдання, без режимів (Pablo, 09.12)
 const F=4,D0=4.4,DHIT=.42,V_RUN=5.2,V_DASH=9,RW=1.55;
 
 /* ---------- задачі (з файлу «Прогресії») ---------- */
 const fr=(a,b)=>`<span class="gr-fr"><span>${a}</span><span>${b}</span></span>`;
+/* формула цілком в одному рядку: на телефоні не розривається (Pablo, 09.12) */
+const NW=s=>`<span class="nw">${s}</span>`;
 const TASKS=[
- {tag:"Послідовність",q:`Послідовність задана формулою b<sub>n</sub> = 5·3<sup>n</sup>. Визначте перший член цієї послідовності.`,o:["5","15","45"],a:1,why:`b<sub>1</sub> = 5·3<sup>1</sup> = 15.`},
- {tag:"Арифметична прогресія",q:`Яка з послідовностей є арифметичною прогресією?`,o:["−3; 4; 10","7; 14; 21","1; 6; 12"],a:1,why:`14 − 7 = 21 − 14 = 7 — різниця стала.`},
- {tag:"Геометрична прогресія",q:`Яка з послідовностей є геометричною прогресією?`,o:["2; −4; −8","1; 3; 6","6; 12; 24"],a:2,why:`12 : 6 = 24 : 12 = 2 — знаменник сталий.`},
- {tag:"Арифметична прогресія",q:`Визначте різницю арифметичної прогресії: 8; 6; 4; 2; …`,o:["−4","−2","2"],a:1,why:`d = a<sub>2</sub> − a<sub>1</sub> = 6 − 8 = −2.`},
- {tag:"Арифметична прогресія",q:`Число 9 є членом арифметичної прогресії з різницею −2. Яке з чисел може бути членом цієї прогресії?`,o:["2","8","11"],a:2,why:`Сусідні члени відрізняються на 2: … 11; 9; 7 … — отже, 11.`},
- {tag:"Геометрична прогресія",q:`Число −3 є першим членом геометричної прогресії зі знаменником 3. Укажіть номер члена цієї прогресії, значення якого належить проміжку [−27; −25).`,o:["2","3","4"],a:1,why:`−3; −9; −27 — третій член −27 належить [−27; −25).`},
- {tag:"Арифметична прогресія",q:`Визначте третій член a<sub>3</sub> арифметичної прогресії (a<sub>n</sub>), якщо a<sub>1</sub> = 15, а різниця дорівнює 4.`,o:["23","19","7"],a:0,why:`a<sub>3</sub> = a<sub>1</sub> + 2d = 15 + 8 = 23.`},
- {tag:"Арифметична прогресія",q:`Визначте шостий член a<sub>6</sub> арифметичної прогресії (a<sub>n</sub>), у якої a<sub>5</sub> = 8, a<sub>7</sub> = 22.`,o:["12","14","15"],a:2,why:`a<sub>6</sub> = ${fr("a<sub>5</sub> + a<sub>7</sub>","2")} = ${fr("30","2")} = 15.`},
- {tag:"Геометрична прогресія",q:`Визначте дев'ятий член b<sub>9</sub> геометричної прогресії (b<sub>n</sub>), у якої b<sub>8</sub> = 3, b<sub>10</sub> = 12.`,o:["6","7,5","9"],a:0,why:`b<sub>9</sub><sup>2</sup> = b<sub>8</sub>·b<sub>10</sub> = 36, тож b<sub>9</sub> = 6.`},
- {tag:"Геометрична прогресія",q:`У геометричній прогресії (b<sub>n</sub>) відомо, що b<sub>4</sub> = 3b<sub>3</sub>, b<sub>3</sub> ≠ 0. Знайдіть значення виразу ${fr("b<sub>3</sub>","b<sub>5</sub>")}.`,o:["1/9","1/3","9"],a:0,why:`q = 3, тож ${fr("b<sub>3</sub>","b<sub>5</sub>")} = ${fr("1","q<sup>2</sup>")} = ${fr("1","9")}.`},
- {tag:"Геометрична прогресія",q:`У геометричній прогресії (b<sub>n</sub>) відомо, що b<sub>1</sub> = 3, b<sub>4</sub> = ${fr("b<sub>5</sub>","2")}. Знайдіть b<sub>4</sub>.`,o:["2","12","24"],a:2,why:`q = ${fr("b<sub>5</sub>","b<sub>4</sub>")} = 2, b<sub>4</sub> = 3·2<sup>3</sup> = 24.`},
- {tag:"Арифметична прогресія",q:`Знайдіть суму перших 8 членів арифметичної прогресії (a<sub>n</sub>), якщо a<sub>1</sub> = −6, a<sub>8</sub> = 18.`,o:["−96","48","96"],a:1,why:`S<sub>8</sub> = ${fr("−6 + 18","2")}·8 = 48.`},
+ {tag:"Послідовність",q:`Послідовність задана формулою ${NW("b<sub>n</sub> = 5·3<sup>n</sup>")}. Визначте перший член цієї послідовності.`,o:["5","15","45"],a:1,why:`${NW("b<sub>1</sub> = 5·3<sup>1</sup> = 15")}.`},
+ {tag:"Арифметична прогресія",q:`Яка з послідовностей є арифметичною прогресією?`,o:["−3; 4; 10","7; 14; 21","1; 6; 12"],a:1,why:`${NW("14 − 7 = 21 − 14 = 7")} — різниця стала.`},
+ {tag:"Геометрична прогресія",q:`Яка з послідовностей є геометричною прогресією?`,o:["2; −4; −8","1; 3; 6","6; 12; 24"],a:2,why:`${NW("12 : 6 = 24 : 12 = 2")} — знаменник сталий.`},
+ {tag:"Арифметична прогресія",q:`Визначте різницю арифметичної прогресії: ${NW("8; 6; 4; 2; …")}`,o:["−4","−2","2"],a:1,why:`${NW("d = a<sub>2</sub> − a<sub>1</sub> = 6 − 8 = −2")}.`},
+ {tag:"Арифметична прогресія",q:`Число 9 є членом арифметичної прогресії з різницею −2. Яке з чисел може бути членом цієї прогресії?`,o:["2","8","11"],a:2,why:`Сусідні члени відрізняються на 2: ${NW("… 11; 9; 7 …")} — отже, 11.`},
+ {tag:"Геометрична прогресія",q:`Число −3 є першим членом геометричної прогресії зі знаменником 3. Укажіть номер члена цієї прогресії, значення якого належить проміжку ${NW("[−27; −25)")}.`,o:["2","3","4"],a:1,why:`${NW("−3; −9; −27")} — третій член −27 належить ${NW("[−27; −25)")}.`},
+ {tag:"Арифметична прогресія",q:`Визначте третій член a<sub>3</sub> арифметичної прогресії (a<sub>n</sub>), якщо ${NW("a<sub>1</sub> = 15")}, а різниця дорівнює 4.`,o:["23","19","7"],a:0,why:`${NW("a<sub>3</sub> = a<sub>1</sub> + 2d = 15 + 8 = 23")}.`},
+ {tag:"Арифметична прогресія",q:`Визначте шостий член a<sub>6</sub> арифметичної прогресії (a<sub>n</sub>), у якої ${NW("a<sub>5</sub> = 8")}, ${NW("a<sub>7</sub> = 22")}.`,o:["12","14","15"],a:2,why:`${NW(`a<sub>6</sub> = ${fr("a<sub>5</sub> + a<sub>7</sub>","2")} = ${fr("30","2")} = 15`)}.`},
+ {tag:"Геометрична прогресія",q:`Визначте дев'ятий член b<sub>9</sub> геометричної прогресії (b<sub>n</sub>), у якої ${NW("b<sub>8</sub> = 3")}, ${NW("b<sub>10</sub> = 12")}.`,o:["6","7,5","9"],a:0,why:`${NW("b<sub>9</sub><sup>2</sup> = b<sub>8</sub>·b<sub>10</sub> = 36")}, тож ${NW("b<sub>9</sub> = 6")}.`},
+ {tag:"Геометрична прогресія",q:`У геометричній прогресії (b<sub>n</sub>) відомо, що ${NW("b<sub>4</sub> = 3b<sub>3</sub>")}, ${NW("b<sub>3</sub> ≠ 0")}. Знайдіть значення виразу ${fr("b<sub>3</sub>","b<sub>5</sub>")}.`,o:["1/9","1/3","9"],a:0,why:`${NW("q = 3")}, тож ${NW(`${fr("b<sub>3</sub>","b<sub>5</sub>")} = ${fr("1","q<sup>2</sup>")} = ${fr("1","9")}`)}.`},
+ {tag:"Геометрична прогресія",q:`У геометричній прогресії (b<sub>n</sub>) відомо, що ${NW("b<sub>1</sub> = 3")}, ${NW(`b<sub>4</sub> = ${fr("b<sub>5</sub>","2")}`)}. Знайдіть b<sub>4</sub>.`,o:["2","12","24"],a:2,why:`${NW(`q = ${fr("b<sub>5</sub>","b<sub>4</sub>")} = 2`)}, ${NW("b<sub>4</sub> = 3·2<sup>3</sup> = 24")}.`},
+ {tag:"Арифметична прогресія",q:`Знайдіть суму перших 8 членів арифметичної прогресії (a<sub>n</sub>), якщо ${NW("a<sub>1</sub> = −6")}, ${NW("a<sub>8</sub> = 18")}.`,o:["−96","48","96"],a:1,why:`${NW(`S<sub>8</sub> = ${fr("−6 + 18","2")}·8 = 48`)}.`},
 ];
 const TOTAL=TASKS.length;   // 12: гра проходить усі задачі по одному разу
 
@@ -2986,7 +2978,7 @@ function loadImages(){
 function newState(){
   return{phase:"intro",lives:LIVES,score:0,wrong:0,done:0,res:[],miss:[],order:shuffle(TASKS.map((_,i)=>i)),qn:0,task:null,gifts:[],choice:-1,
     pos:0,v:0,vT:0,gx:0,gxT:0,legPh:0,expr:"grin",exprT:0,shake:0,flash:0,flashCol:"255,80,80",
-    t:0,el:0,runT:0,slow:false,paused:false,finishU:null,won:false,endT:0,treeGrow:0,fw:0,lastTick:0};
+    t:0,el:0,runT:0,paused:false,finishU:null,won:false,endT:0,treeGrow:0,fw:0,lastTick:0};
 }
 
 /* ---------- DOM ---------- */
@@ -2998,7 +2990,6 @@ function html(){
     <div class="gr-prog"><div class="gr-track"><i class="gr-fill"></i>${Array.from({length:TOTAL},(_,i)=>`<b class="gr-dot" style="left:${(i+1)/TOTAL*100}%"></b>`).join("")}<img class="gr-face" alt="" src="${ART.uri(ART.headOnly("grin"))}"><span class="gr-fin" aria-hidden="true">🏁</span></div>
       <span class="gr-cnt"><span class="gr-ic">${IC.gift}</span><b class="gr-n">0</b> / ${TOTAL}</span></div>
     <div class="gr-score"><small>Бали</small><b class="gr-pts">0</b></div>
-    <button class="gr-btn" data-a="slow" aria-pressed="false" aria-label="Повільніше" title="Повільніше">${IC.snail}<span class="gr-lbl">Повільніше</span></button>
     <button class="gr-btn" data-a="snd" aria-label="Звук" title="Музика">${SND.enabled?IC.snd:IC.mute}</button>
   </div>
   <div class="gr-q" aria-live="polite"><div class="gr-qin"><span class="gr-tag"></span><div class="gr-qt"></div><div class="gr-timer"><i></i></div></div></div>
@@ -3112,7 +3103,7 @@ function nextQuestion(){
   st.gifts.sort((a,b)=>a.lane-b.lane);
   st.phase="ask";st.vT=askV();setQ(t);SND.sfx("pop");
 }
-const askT=()=>T_BASE*(st.slow?2:1);
+const askT=()=>T_BASE;
 const askV=()=>(D0-DHIT)/askT();
 function choose(l){
   if(!st||st.phase!=="ask"||st.paused)return;
@@ -3149,8 +3140,6 @@ function toFinish(){st.phase="finish";st.finishU=st.pos+6.5;st.vT=V_RUN*1.15}
 const totalPts=()=>st.score+(st.won?st.lives:0);   // як у рейтингу: відповіді + сніжинки після фінішу
 function endGame(won){if(won)texts.push({x:W/2,y:L.hy+(L.yb-L.hy)*.35,t:"ФІНІШ!",life:1.8,col:"#ffd23f",huge:true});st.phase="end";st.won=won;updHud();st.lbP=recFinish(won);st.vT=won?V_RUN*.6:0;st.endT=st.t;SND.stop();SND.sfx(won?"win":"lose");st.expr=won?"joy":"ouch";st.exprT=99;
   setTimeout(()=>{if(st&&st.phase==="end")showEnd()},won?1700:900)}
-function setSlow(v){st.slow=v;const b=$('[data-a="slow"]');if(b){b.setAttribute("aria-pressed",v);b.classList.toggle("on",v)}
-  if(st.phase==="ask")st.vT=askV();toast(v?"🐢 Повільніше: на кожне завдання вдвічі більше часу.":"Звичайна швидкість.","info")}
 
 /* ---------- ефекти ---------- */
 function burst(g,good){const p=P(g.lane-1,g.d),sc=p.sc;const cx=p.x,cy=p.y-sc*.4;
@@ -3189,9 +3178,8 @@ function showIntro(){
       <li><span>👆</span><span>Натисни на дорогу з правильною відповіддю<span class="gr-keys"> (або клавіші 1, 2, 3)</span>.</span></li>
       <li><span class="gr-mf">${IC.flake}</span><span>Помилка — мінус сніжинка. Їх лише три!</span></li>
       <li><span>🏁</span><span>${TOTAL} завдань, за кожну правильну відповідь +1 бал. Пройди всі — і Грінч на фініші.</span></li>
-      <li><span>🐢</span><span>Не встигаєш? Тисни «Повільніше» — часу стане вдвічі більше.</span></li>
+      <li><span>⏱️</span><span>На кожне завдання — ${T_BASE} секунд.</span></li>
     </ul>
-    <label class="gr-chk"><input type="checkbox" data-a="slowChk"${st.slow?" checked":""}> Почати повільніше (60 с на завдання)</label>
     <div class="gr-row"><button class="gr-b gr-b-main" data-a="start">Почати гру</button><button class="gr-b" data-a="exit">До розділів</button></div></div></div>`,"intro");
   setTimeout(()=>{const b=root&&root.querySelector('[data-a="start"]');if(b)b.focus()},50);
 }
@@ -3243,9 +3231,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 /* ---------- ввід ---------- */
 function onClick(e){const b=e.target.closest("[data-a]");if(!b||!root.contains(b))return;const a=b.dataset.a;
   if(a==="exit"){unmountAndExit();return}
-  if(a==="start"){const c=root.querySelector('[data-a="slowChk"]');startGame();if(c&&c.checked)setSlow(true);return}
-  if(a==="again"){const s=st.slow;startGame();if(s)setSlow(true);return}
-  if(a==="slow"){setSlow(!st.slow);return}
+  if(a==="start"){startGame();return}
+  if(a==="again"){startGame();return}
   if(a==="snd"){SND.enabled=!SND.enabled;b.innerHTML=SND.enabled?IC.snd:IC.mute;if(SND.enabled&&isLive()&&!st.paused)SND.start();return}
   if(a==="next"){afterOops();return}
   if(a==="lb"){if(hooks.openLb)hooks.openLb();return}
