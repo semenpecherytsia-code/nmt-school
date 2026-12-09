@@ -743,7 +743,7 @@ body.reduce #app::before{animation:none}
 </div>
 <script>
 "use strict";
-const OWL_BUILD="bc70a425bbb4";
+const OWL_BUILD="72c624974023";
 /* ---- core.js ---- */
 /* ============================================================
    CORE — чисті функції без DOM: випадковість, дроби, формат,
@@ -2754,43 +2754,40 @@ const furStrokes=(list,col,w)=>`<g fill="none" stroke="${col}" stroke-width="${w
 /* ---------- голова ---------- */
 const HEAD_C=[120,84];
 const headTable=[[0,50],[25,60],[55,52],[90,40],[125,52],[155,60],[180,50],[215,44],[250,44],[270,46],[290,44],[325,44]];
-const headPath=polarFur(HEAD_C[0],HEAD_C[1],headTable,1.24,48,a=>{a=(a%360+360)%360;if(a>5&&a<75)return 9;if(a>105&&a<175)return 9;if(a>=75&&a<=105)return 7;return 4},11);
+const headPath=polarFur(HEAD_C[0],HEAD_C[1],headTable,1.24,48,a=>{a=(a%360+360)%360;if(a>5&&a<75)return 6.5;if(a>105&&a<175)return 6.5;if(a>=75&&a<=105)return 5.5;return 3.4},11);
 
 function head(expr,P){
   const g=P+"h";
+  // середній Грінч (Pablo, 09.12): не злий і не мультяшно-веселий — спокійний, трохи хитрий.
+  // Білі очі з оливковою райдужкою під важкими повіками, густі брови трохи насуплені, ледь помітна усмішка кутиком рота.
+  const LIDY=(cy,ry,k)=>cy-ry*k;
+  function EYE2(cx,cy,rx,ry,k,droop,id,px,py,pr){   // k — частка ока під повікою (0 = відкрите), droop — прогин лінії повіки
+    if(k<=-1){return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" stroke="${FUR.ln}" stroke-width="2"/>${IRIS(px,py,pr)}`}
+    const yl=LIDY(cy,ry,k),dx=rx*Math.sqrt(Math.max(0,1-k*k)),x1=n1(cx-dx),x2=n1(cx+dx),y=n1(yl),yq=n1(yl+droop);
+    const scl=`M${x1} ${y}Q${cx} ${yq} ${x2} ${y}A${rx} ${ry} 0 1 1 ${x1} ${y}Z`;
+    const lid=`M${x1} ${y}Q${cx} ${yq} ${x2} ${y}A${rx} ${ry} 0 0 0 ${x1} ${y}Z`;
+    return `<clipPath id="${id}"><path d="${scl}"/></clipPath>
+      <path d="${scl}" fill="#fff"/><g clip-path="url(#${id})">${IRIS(px,py,pr)}</g><path d="${scl}" fill="none" stroke="${FUR.ln}" stroke-width="2"/>
+      <path d="${lid}" fill="${FUR.lo}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M${n1(x1-1.5)} ${y}Q${cx} ${yq} ${n1(x2+1.5)} ${y}" fill="none" stroke="${FUR.ln}" stroke-width="3.2" stroke-linecap="round"/>`}
+  function IRIS(cx,cy,r){return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#9aa23a" stroke="#5f6a1c" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="${n1(r*.46)}" fill="#120c04"/><circle cx="${n1(cx+r*.38)}" cy="${n1(cy-r*.4)}" r="${n1(r*.26)}" fill="#fff" opacity=".9"/>`}
+  const BROWS=(l,r)=>`<path d="${l}" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="1.8" stroke-linejoin="round"/><path d="${r}" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  const mir=d=>d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g,(m,x,y)=>`${n1(240-+x)} ${y}`);   // дзеркало відносно x=120
+  const BL0="M80 72 Q96 60 117 69 Q116 75 111 76 Q97 70 83 78Z";          // спокійно, трохи насуплено
+  const BL1="M81 69 Q97 55 116 64 Q115 69 111 70 Q97 64 84 74Z";          // підняті (задоволений)
+  const BL2="M83 70 Q99 64 115 58 Q116 63 112 66 Q99 70 86 76Z";          // «ой»: внутрішні кінці вгору
   const eyes={
-    grin:`<g>
-      <path d="M86 86 Q99 74 111 84 Q100 96 86 86Z" fill="#fff36a" stroke="${FUR.ln}" stroke-width="2"/>
-      <path d="M154 86 Q141 74 129 84 Q140 96 154 86Z" fill="#fff36a" stroke="${FUR.ln}" stroke-width="2"/>
-      <circle cx="101" cy="85.5" r="5.2" fill="#e3261b"/><circle cx="139" cy="85.5" r="5.2" fill="#e3261b"/>
-      <circle cx="101.5" cy="86" r="2.4" fill="#1a1205"/><circle cx="138.5" cy="86" r="2.4" fill="#1a1205"/>
-      <circle cx="99.6" cy="84" r="1.1" fill="#fff"/><circle cx="137" cy="84" r="1.1" fill="#fff"/>
-      <path d="M84 85 Q99 70 113 82 L111 76 Q98 66 84 80Z" fill="${FUR.mid}" stroke="${FUR.ln}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M156 85 Q141 70 127 82 L129 76 Q142 66 156 80Z" fill="${FUR.mid}" stroke="${FUR.ln}" stroke-width="1.6" stroke-linejoin="round"/>
-      <path d="M74 70 Q90 56 117 74 Q106 70 96 70 Q84 70 74 70Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M166 70 Q150 56 123 74 Q134 70 144 70 Q156 70 166 70Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M78 66l-5-6M86 62l-3-7M95 61l-1-7M162 66l5-6M154 62l3-7M145 61l1-7" stroke="${FUR.dk}" stroke-width="2.4" stroke-linecap="round"/></g>`,
-    ouch:`<g>
-      <ellipse cx="100" cy="85" rx="12" ry="11" fill="#fff36a" stroke="${FUR.ln}" stroke-width="2"/>
-      <ellipse cx="140" cy="85" rx="12" ry="11" fill="#fff36a" stroke="${FUR.ln}" stroke-width="2"/>
-      <circle cx="100" cy="87" r="3.4" fill="#e3261b"/><circle cx="140" cy="87" r="3.4" fill="#e3261b"/>
-      <circle cx="100" cy="87" r="1.5" fill="#1a1205"/><circle cx="140" cy="87" r="1.5" fill="#1a1205"/>
-      <path d="M80 66 Q96 64 113 56 Q104 66 84 72Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M160 66 Q144 64 127 56 Q136 66 156 72Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/></g>`,
-    joy:`<g fill="none" stroke="${FUR.ln}" stroke-width="3.4" stroke-linecap="round">
-      <path d="M88 88 Q100 76 112 87"/><path d="M128 87 Q140 76 152 88"/></g>
-      <path d="M74 68 Q90 54 114 66 Q100 64 76 72Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M166 68 Q150 54 126 66 Q140 64 164 72Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>`
+    grin:`<g>${EYE2(100,87,12.5,13,.16,1.5,g+"El",101,89,6.8)}${EYE2(140,87,12.5,13,.16,1.5,g+"Er",138,89,6.8)}${BROWS(BL0,mir(BL0))}</g>`,
+    ouch:`<g>${EYE2(100,86,12.5,13,-1,0,"",100,88,5.2)}${EYE2(140,86,12.5,13,-1,0,"",140,88,5.2)}${BROWS(BL2,mir(BL2))}</g>`,
+    joy:`<g>${EYE2(100,88,12,12.5,.3,2.5,g+"El",101,90,6.4)}${EYE2(140,88,12,12.5,.3,2.5,g+"Er",139,90,6.4)}${BROWS(BL1,mir(BL1))}</g>`
   }[expr];
   const mouth={
-    grin:`<path d="M70 103 Q78 108 84 106 Q120 132 156 106 Q162 108 170 103 Q166 112 158 112 Q120 146 82 112 Q74 112 70 103Z" fill="#3d1a12" stroke="${FUR.ln}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M88 111 Q120 128 152 111 L150 116 Q120 133 90 116Z" fill="#fff8e0"/>
-      <path d="M96 128 Q120 140 144 128" fill="none" stroke="${FUR.dk}" stroke-width="2" stroke-linecap="round"/>
-      <path d="M66 99 Q68 106 72 106M174 99 Q172 106 168 106" fill="none" stroke="${FUR.ln}" stroke-width="2.4" stroke-linecap="round"/>`,
-    ouch:`<path d="M92 122 Q100 114 108 121 Q114 126 120 120 Q126 114 132 121 Q138 126 148 118" fill="none" stroke="${FUR.ln}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`,
-    joy:`<path d="M74 104 Q120 112 166 104 Q160 146 120 148 Q80 146 74 104Z" fill="#3d1a12" stroke="${FUR.ln}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M80 107 Q120 114 160 107 L157 116 Q120 122 83 116Z" fill="#fff8e0"/>
-      <path d="M98 138 Q120 128 142 138 Q132 146 120 146 Q108 146 98 138Z" fill="#e0565a"/>`
+    grin:`<path d="M99 120 Q116 125 133 119 Q138 117 141 112" fill="none" stroke="${FUR.ln}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M108 126 Q118 128 127 125" fill="none" stroke="${FUR.dk}" stroke-width="2" stroke-linecap="round" opacity=".7"/>`,
+    ouch:`<path d="M105 122 Q120 115 135 122 Q120 129 105 122Z" fill="#4a1d14" stroke="${FUR.ln}" stroke-width="2.2" stroke-linejoin="round"/>`,
+    joy:`<path d="M96 116 Q120 132 144 116" fill="none" stroke="${FUR.ln}" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M93 113 q2 4 5 4M147 113 q-2 4 -5 4" fill="none" stroke="${FUR.ln}" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M109 128 Q120 131 131 128" fill="none" stroke="${FUR.dk}" stroke-width="2" stroke-linecap="round" opacity=".7"/>`
   }[expr];
   return `<defs>
     <radialGradient id="${g}F" cx=".46" cy=".42" r=".66"><stop offset="0" stop-color="${FUR.hi}"/><stop offset=".55" stop-color="${FUR.lo}"/><stop offset="1" stop-color="${FUR.dk}"/></radialGradient>
@@ -2798,11 +2795,11 @@ function head(expr,P){
     <radialGradient id="${g}W" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe8f3"/></radialGradient>
    </defs>
    <path d="${headPath}" fill="url(#${g}F)" stroke="${FUR.ln}" stroke-width="2.4" stroke-linejoin="round"/>
-   ${furStrokes(["M70 104q-8 6-12 2","M74 116q-8 6-13 3","M170 104q8 6 12 2","M166 116q8 6 13 3","M112 138q8 6 16 0","M84 128q4 6 10 7","M156 128q-4 6-10 7"],FUR.dk,2)}
-   <ellipse cx="80" cy="102" rx="10" ry="6" fill="#d9ee80" opacity=".45"/><ellipse cx="160" cy="102" rx="10" ry="6" fill="#d9ee80" opacity=".45"/>
+   ${furStrokes(["M70 104q-8 6-12 2","M74 116q-8 6-13 3","M170 104q8 6 12 2","M166 116q8 6 13 3","M112 140q8 5 16 0"],FUR.dk,2)}
+   <ellipse cx="100" cy="102" rx="11" ry="3.6" fill="${FUR.dk}" opacity=".28"/><ellipse cx="140" cy="102" rx="11" ry="3.6" fill="${FUR.dk}" opacity=".28"/>
    ${eyes}
-   <path d="M112 98 Q120 92 128 98 Q130 104 120 105 Q110 104 112 98Z" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="1.6"/>
-   <ellipse cx="117" cy="97.5" rx="3" ry="1.6" fill="#c9e46a" opacity=".8"/>
+   <ellipse cx="120" cy="101" rx="7.5" ry="5.5" fill="${FUR.dk}" stroke="${FUR.ln}" stroke-width="1.6"/>
+   <ellipse cx="117.5" cy="99.2" rx="2.6" ry="1.4" fill="#b9d860" opacity=".8"/>
    ${mouth}
    <path d="M72 44 C66 6 112 -12 154 0 C190 10 206 40 200 72 L188 70 C188 46 174 28 158 30 C162 36 166 40 168 44Z" fill="url(#${g}H)" stroke="#5e0a10" stroke-width="2.2" stroke-linejoin="round"/>
    <path d="M92 14 Q118 0 150 8" fill="none" stroke="#ff8a8a" stroke-width="3" stroke-linecap="round" opacity=".7"/>
@@ -2843,8 +2840,8 @@ function sack(P){
 function hand(x,y,ang,P){ // долоня з довгими тонкими пальцями
   return `<g transform="translate(${x} ${y}) rotate(${ang})">
     <ellipse cx="0" cy="0" rx="8" ry="7" fill="${FUR.lo}" stroke="${FUR.ln}" stroke-width="2"/>
-    <g fill="none" stroke="${FUR.ln}" stroke-width="5.4" stroke-linecap="round"><path d="M-4 5q-3 10 -1 16q2 2 4 0"/><path d="M1 6q1 11 4 16q2 2 4-1"/><path d="M6 3q6 8 10 11"/></g>
-    <g fill="none" stroke="${FUR.lo}" stroke-width="3" stroke-linecap="round"><path d="M-4 5q-3 10 -1 16q2 2 4 0"/><path d="M1 6q1 11 4 16q2 2 4-1"/><path d="M6 3q6 8 10 11"/></g></g>`;
+    <g fill="none" stroke="${FUR.ln}" stroke-width="6.4" stroke-linecap="round"><path d="M-4 5q-2 6 -1 10"/><path d="M1 6q1 6 3 10"/><path d="M6 3q4 5 7 7"/></g>
+    <g fill="none" stroke="${FUR.lo}" stroke-width="3.8" stroke-linecap="round"><path d="M-4 5q-2 6 -1 10"/><path d="M1 6q1 6 3 10"/><path d="M6 3q4 5 7 7"/></g></g>`;
 }
 function armFree(P){
   return `<path d="${limb([[88,150],[70,178],[62,206]],14,10,14,3.2,21)}" fill="${FUR.mid}" stroke="${FUR.ln}" stroke-width="2" stroke-linejoin="round"/>
