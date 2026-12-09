@@ -605,6 +605,7 @@ body.tir #world{cursor:none}
 .gr-tag{display:inline-block;margin:4px 0 6px;padding:3px 12px;border-radius:99px;background:rgba(125,255,170,.14);border:1px solid rgba(125,255,170,.5);color:#9dffc0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .gr-qt{font-size:clamp(17px,2.4vw,25px);font-weight:700;line-height:1.35;color:#fff;text-wrap:balance}
 .gr-qt sub,.gr-why sub{font-size:.65em}.gr-qt sup,.gr-why sup{font-size:.65em}
+.nw{white-space:nowrap}   /* формула не розривається на два рядки */
 .gr-fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;margin:0 2px;font-size:.88em}
 .gr-fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px 1px}
 .gr-timer{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.1)}
@@ -726,6 +727,14 @@ body.reduce #app::before{animation:none}
 .chapter h3::before{left:6px;right:6px;top:-8px;height:12px;background-size:48px 12px}
 .logo::after{content:" ❄";font-size:.55em;vertical-align:.45em;color:#7cc0ff;text-shadow:0 0 10px rgba(124,192,255,.7)}
 
+/* плашка «Вийшла нова версія гри» (автооновлення) */
+.upd-bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:120;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:16px;background:#fff;color:var(--ink);border:2px solid #ffd5a8;box-shadow:0 12px 30px rgba(0,0,0,.25);font-weight:700;font-size:15px;animation:upd-in .35s ease-out}
+.upd-bar .btn{min-height:40px;padding:6px 16px;font-size:15px;white-space:nowrap}
+.upd-x{border:0;background:none;font-size:18px;line-height:1;padding:8px;cursor:pointer;color:var(--muted);border-radius:10px}
+.upd-x:hover{background:#fff3e3}
+@keyframes upd-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.upd-bar{animation:none}}
+
 </style>
 <div id="app">
   <canvas id="world" aria-hidden="true"></canvas>
@@ -734,6 +743,7 @@ body.reduce #app::before{animation:none}
 </div>
 <script>
 "use strict";
+const OWL_BUILD="bc70a425bbb4";
 /* ---- core.js ---- */
 /* ============================================================
    CORE — чисті функції без DOM: випадковість, дроби, формат,
@@ -2878,24 +2888,26 @@ OWL.GRINCH_ART={PARTS,full,headOnly,uri};
    ============================================================ */
 (function(){
 const ART=OWL.GRINCH_ART;
-const LIVES=3,T_BASE=30;
+const LIVES=3,T_BASE=60;   // 60 с на кожне завдання, без режимів (Pablo, 09.12)
 const F=4,D0=4.4,DHIT=.42,V_RUN=5.2,V_DASH=9,RW=1.55;
 
 /* ---------- задачі (з файлу «Прогресії») ---------- */
 const fr=(a,b)=>`<span class="gr-fr"><span>${a}</span><span>${b}</span></span>`;
+/* формула цілком в одному рядку: на телефоні не розривається (Pablo, 09.12) */
+const NW=s=>`<span class="nw">${s}</span>`;
 const TASKS=[
- {tag:"Послідовність",q:`Послідовність задана формулою b<sub>n</sub> = 5·3<sup>n</sup>. Визначте перший член цієї послідовності.`,o:["5","15","45"],a:1,why:`b<sub>1</sub> = 5·3<sup>1</sup> = 15.`},
- {tag:"Арифметична прогресія",q:`Яка з послідовностей є арифметичною прогресією?`,o:["−3; 4; 10","7; 14; 21","1; 6; 12"],a:1,why:`14 − 7 = 21 − 14 = 7 — різниця стала.`},
- {tag:"Геометрична прогресія",q:`Яка з послідовностей є геометричною прогресією?`,o:["2; −4; −8","1; 3; 6","6; 12; 24"],a:2,why:`12 : 6 = 24 : 12 = 2 — знаменник сталий.`},
- {tag:"Арифметична прогресія",q:`Визначте різницю арифметичної прогресії: 8; 6; 4; 2; …`,o:["−4","−2","2"],a:1,why:`d = a<sub>2</sub> − a<sub>1</sub> = 6 − 8 = −2.`},
- {tag:"Арифметична прогресія",q:`Число 9 є членом арифметичної прогресії з різницею −2. Яке з чисел може бути членом цієї прогресії?`,o:["2","8","11"],a:2,why:`Сусідні члени відрізняються на 2: … 11; 9; 7 … — отже, 11.`},
- {tag:"Геометрична прогресія",q:`Число −3 є першим членом геометричної прогресії зі знаменником 3. Укажіть номер члена цієї прогресії, значення якого належить проміжку [−27; −25).`,o:["2","3","4"],a:1,why:`−3; −9; −27 — третій член −27 належить [−27; −25).`},
- {tag:"Арифметична прогресія",q:`Визначте третій член a<sub>3</sub> арифметичної прогресії (a<sub>n</sub>), якщо a<sub>1</sub> = 15, а різниця дорівнює 4.`,o:["23","19","7"],a:0,why:`a<sub>3</sub> = a<sub>1</sub> + 2d = 15 + 8 = 23.`},
- {tag:"Арифметична прогресія",q:`Визначте шостий член a<sub>6</sub> арифметичної прогресії (a<sub>n</sub>), у якої a<sub>5</sub> = 8, a<sub>7</sub> = 22.`,o:["12","14","15"],a:2,why:`a<sub>6</sub> = ${fr("a<sub>5</sub> + a<sub>7</sub>","2")} = ${fr("30","2")} = 15.`},
- {tag:"Геометрична прогресія",q:`Визначте дев'ятий член b<sub>9</sub> геометричної прогресії (b<sub>n</sub>), у якої b<sub>8</sub> = 3, b<sub>10</sub> = 12.`,o:["6","7,5","9"],a:0,why:`b<sub>9</sub><sup>2</sup> = b<sub>8</sub>·b<sub>10</sub> = 36, тож b<sub>9</sub> = 6.`},
- {tag:"Геометрична прогресія",q:`У геометричній прогресії (b<sub>n</sub>) відомо, що b<sub>4</sub> = 3b<sub>3</sub>, b<sub>3</sub> ≠ 0. Знайдіть значення виразу ${fr("b<sub>3</sub>","b<sub>5</sub>")}.`,o:["1/9","1/3","9"],a:0,why:`q = 3, тож ${fr("b<sub>3</sub>","b<sub>5</sub>")} = ${fr("1","q<sup>2</sup>")} = ${fr("1","9")}.`},
- {tag:"Геометрична прогресія",q:`У геометричній прогресії (b<sub>n</sub>) відомо, що b<sub>1</sub> = 3, b<sub>4</sub> = ${fr("b<sub>5</sub>","2")}. Знайдіть b<sub>4</sub>.`,o:["2","12","24"],a:2,why:`q = ${fr("b<sub>5</sub>","b<sub>4</sub>")} = 2, b<sub>4</sub> = 3·2<sup>3</sup> = 24.`},
- {tag:"Арифметична прогресія",q:`Знайдіть суму перших 8 членів арифметичної прогресії (a<sub>n</sub>), якщо a<sub>1</sub> = −6, a<sub>8</sub> = 18.`,o:["−96","48","96"],a:1,why:`S<sub>8</sub> = ${fr("−6 + 18","2")}·8 = 48.`},
+ {tag:"Послідовність",q:`Послідовність задана формулою ${NW("b<sub>n</sub> = 5·3<sup>n</sup>")}. Визначте перший член цієї послідовності.`,o:["5","15","45"],a:1,why:`${NW("b<sub>1</sub> = 5·3<sup>1</sup> = 15")}.`},
+ {tag:"Арифметична прогресія",q:`Яка з послідовностей є арифметичною прогресією?`,o:["−3; 4; 10","7; 14; 21","1; 6; 12"],a:1,why:`${NW("14 − 7 = 21 − 14 = 7")} — різниця стала.`},
+ {tag:"Геометрична прогресія",q:`Яка з послідовностей є геометричною прогресією?`,o:["2; −4; −8","1; 3; 6","6; 12; 24"],a:2,why:`${NW("12 : 6 = 24 : 12 = 2")} — знаменник сталий.`},
+ {tag:"Арифметична прогресія",q:`Визначте різницю арифметичної прогресії: ${NW("8; 6; 4; 2; …")}`,o:["−4","−2","2"],a:1,why:`${NW("d = a<sub>2</sub> − a<sub>1</sub> = 6 − 8 = −2")}.`},
+ {tag:"Арифметична прогресія",q:`Число 9 є членом арифметичної прогресії з різницею −2. Яке з чисел може бути членом цієї прогресії?`,o:["2","8","11"],a:2,why:`Сусідні члени відрізняються на 2: ${NW("… 11; 9; 7 …")} — отже, 11.`},
+ {tag:"Геометрична прогресія",q:`Число −3 є першим членом геометричної прогресії зі знаменником 3. Укажіть номер члена цієї прогресії, значення якого належить проміжку ${NW("[−27; −25)")}.`,o:["2","3","4"],a:1,why:`${NW("−3; −9; −27")} — третій член −27 належить ${NW("[−27; −25)")}.`},
+ {tag:"Арифметична прогресія",q:`Визначте третій член a<sub>3</sub> арифметичної прогресії (a<sub>n</sub>), якщо ${NW("a<sub>1</sub> = 15")}, а різниця дорівнює 4.`,o:["23","19","7"],a:0,why:`${NW("a<sub>3</sub> = a<sub>1</sub> + 2d = 15 + 8 = 23")}.`},
+ {tag:"Арифметична прогресія",q:`Визначте шостий член a<sub>6</sub> арифметичної прогресії (a<sub>n</sub>), у якої ${NW("a<sub>5</sub> = 8")}, ${NW("a<sub>7</sub> = 22")}.`,o:["12","14","15"],a:2,why:`${NW(`a<sub>6</sub> = ${fr("a<sub>5</sub> + a<sub>7</sub>","2")} = ${fr("30","2")} = 15`)}.`},
+ {tag:"Геометрична прогресія",q:`Визначте дев'ятий член b<sub>9</sub> геометричної прогресії (b<sub>n</sub>), у якої ${NW("b<sub>8</sub> = 3")}, ${NW("b<sub>10</sub> = 12")}.`,o:["6","7,5","9"],a:0,why:`${NW("b<sub>9</sub><sup>2</sup> = b<sub>8</sub>·b<sub>10</sub> = 36")}, тож ${NW("b<sub>9</sub> = 6")}.`},
+ {tag:"Геометрична прогресія",q:`У геометричній прогресії (b<sub>n</sub>) відомо, що ${NW("b<sub>4</sub> = 3b<sub>3</sub>")}, ${NW("b<sub>3</sub> ≠ 0")}. Знайдіть значення виразу ${fr("b<sub>3</sub>","b<sub>5</sub>")}.`,o:["1/9","1/3","9"],a:0,why:`${NW("q = 3")}, тож ${NW(`${fr("b<sub>3</sub>","b<sub>5</sub>")} = ${fr("1","q<sup>2</sup>")} = ${fr("1","9")}`)}.`},
+ {tag:"Геометрична прогресія",q:`У геометричній прогресії (b<sub>n</sub>) відомо, що ${NW("b<sub>1</sub> = 3")}, ${NW(`b<sub>4</sub> = ${fr("b<sub>5</sub>","2")}`)}. Знайдіть b<sub>4</sub>.`,o:["2","12","24"],a:2,why:`${NW(`q = ${fr("b<sub>5</sub>","b<sub>4</sub>")} = 2`)}, ${NW("b<sub>4</sub> = 3·2<sup>3</sup> = 24")}.`},
+ {tag:"Арифметична прогресія",q:`Знайдіть суму перших 8 членів арифметичної прогресії (a<sub>n</sub>), якщо ${NW("a<sub>1</sub> = −6")}, ${NW("a<sub>8</sub> = 18")}.`,o:["−96","48","96"],a:1,why:`${NW(`S<sub>8</sub> = ${fr("−6 + 18","2")}·8 = 48`)}.`},
 ];
 const TOTAL=TASKS.length;   // 12: гра проходить усі задачі по одному разу
 
@@ -2977,7 +2989,7 @@ function loadImages(){
 function newState(){
   return{phase:"intro",lives:LIVES,score:0,wrong:0,done:0,res:[],miss:[],order:shuffle(TASKS.map((_,i)=>i)),qn:0,task:null,gifts:[],choice:-1,
     pos:0,v:0,vT:0,gx:0,gxT:0,legPh:0,expr:"grin",exprT:0,shake:0,flash:0,flashCol:"255,80,80",
-    t:0,el:0,runT:0,slow:false,paused:false,finishU:null,won:false,endT:0,treeGrow:0,fw:0,lastTick:0};
+    t:0,el:0,runT:0,paused:false,finishU:null,won:false,endT:0,treeGrow:0,fw:0,lastTick:0};
 }
 
 /* ---------- DOM ---------- */
@@ -2989,7 +3001,6 @@ function html(){
     <div class="gr-prog"><div class="gr-track"><i class="gr-fill"></i>${Array.from({length:TOTAL},(_,i)=>`<b class="gr-dot" style="left:${(i+1)/TOTAL*100}%"></b>`).join("")}<img class="gr-face" alt="" src="${ART.uri(ART.headOnly("grin"))}"><span class="gr-fin" aria-hidden="true">🏁</span></div>
       <span class="gr-cnt"><span class="gr-ic">${IC.gift}</span><b class="gr-n">0</b> / ${TOTAL}</span></div>
     <div class="gr-score"><small>Бали</small><b class="gr-pts">0</b></div>
-    <button class="gr-btn" data-a="slow" aria-pressed="false" aria-label="Повільніше" title="Повільніше">${IC.snail}<span class="gr-lbl">Повільніше</span></button>
     <button class="gr-btn" data-a="snd" aria-label="Звук" title="Музика">${SND.enabled?IC.snd:IC.mute}</button>
   </div>
   <div class="gr-q" aria-live="polite"><div class="gr-qin"><span class="gr-tag"></span><div class="gr-qt"></div><div class="gr-timer"><i></i></div></div></div>
@@ -3103,7 +3114,7 @@ function nextQuestion(){
   st.gifts.sort((a,b)=>a.lane-b.lane);
   st.phase="ask";st.vT=askV();setQ(t);SND.sfx("pop");
 }
-const askT=()=>T_BASE*(st.slow?2:1);
+const askT=()=>T_BASE;
 const askV=()=>(D0-DHIT)/askT();
 function choose(l){
   if(!st||st.phase!=="ask"||st.paused)return;
@@ -3140,8 +3151,6 @@ function toFinish(){st.phase="finish";st.finishU=st.pos+6.5;st.vT=V_RUN*1.15}
 const totalPts=()=>st.score+(st.won?st.lives:0);   // як у рейтингу: відповіді + сніжинки після фінішу
 function endGame(won){if(won)texts.push({x:W/2,y:L.hy+(L.yb-L.hy)*.35,t:"ФІНІШ!",life:1.8,col:"#ffd23f",huge:true});st.phase="end";st.won=won;updHud();st.lbP=recFinish(won);st.vT=won?V_RUN*.6:0;st.endT=st.t;SND.stop();SND.sfx(won?"win":"lose");st.expr=won?"joy":"ouch";st.exprT=99;
   setTimeout(()=>{if(st&&st.phase==="end")showEnd()},won?1700:900)}
-function setSlow(v){st.slow=v;const b=$('[data-a="slow"]');if(b){b.setAttribute("aria-pressed",v);b.classList.toggle("on",v)}
-  if(st.phase==="ask")st.vT=askV();toast(v?"🐢 Повільніше: на кожне завдання вдвічі більше часу.":"Звичайна швидкість.","info")}
 
 /* ---------- ефекти ---------- */
 function burst(g,good){const p=P(g.lane-1,g.d),sc=p.sc;const cx=p.x,cy=p.y-sc*.4;
@@ -3180,9 +3189,8 @@ function showIntro(){
       <li><span>👆</span><span>Натисни на дорогу з правильною відповіддю<span class="gr-keys"> (або клавіші 1, 2, 3)</span>.</span></li>
       <li><span class="gr-mf">${IC.flake}</span><span>Помилка — мінус сніжинка. Їх лише три!</span></li>
       <li><span>🏁</span><span>${TOTAL} завдань, за кожну правильну відповідь +1 бал. Пройди всі — і Грінч на фініші.</span></li>
-      <li><span>🐢</span><span>Не встигаєш? Тисни «Повільніше» — часу стане вдвічі більше.</span></li>
+      <li><span>⏱️</span><span>На кожне завдання — ${T_BASE} секунд.</span></li>
     </ul>
-    <label class="gr-chk"><input type="checkbox" data-a="slowChk"${st.slow?" checked":""}> Почати повільніше (60 с на завдання)</label>
     <div class="gr-row"><button class="gr-b gr-b-main" data-a="start">Почати гру</button><button class="gr-b" data-a="exit">До розділів</button></div></div></div>`,"intro");
   setTimeout(()=>{const b=root&&root.querySelector('[data-a="start"]');if(b)b.focus()},50);
 }
@@ -3234,9 +3242,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 /* ---------- ввід ---------- */
 function onClick(e){const b=e.target.closest("[data-a]");if(!b||!root.contains(b))return;const a=b.dataset.a;
   if(a==="exit"){unmountAndExit();return}
-  if(a==="start"){const c=root.querySelector('[data-a="slowChk"]');startGame();if(c&&c.checked)setSlow(true);return}
-  if(a==="again"){const s=st.slow;startGame();if(s)setSlow(true);return}
-  if(a==="slow"){setSlow(!st.slow);return}
+  if(a==="start"){startGame();return}
+  if(a==="again"){startGame();return}
   if(a==="snd"){SND.enabled=!SND.enabled;b.innerHTML=SND.enabled?IC.snd:IC.mute;if(SND.enabled&&isLive()&&!st.paused)SND.start();return}
   if(a==="next"){afterOops();return}
   if(a==="lb"){if(hooks.openLb)hooks.openLb();return}
@@ -3664,6 +3671,7 @@ function go(name,params={}){
   if(V)V.hideOwl=name==="shop";
   RENDER[name](params);
   if(name!=="game"&&streakReady)setTimeout(checkStreak,350);
+  if(name!=="game"&&name!=="grinch")UPD.later();
   if(name!=="game")view().scrollTop=0;
   const h=view().querySelector("h1,h2");if(h&&name!=="game"){h.setAttribute("tabindex","-1");try{h.focus({preventScroll:true})}catch(e){}}
 }
@@ -4281,11 +4289,47 @@ let fatalShown=false;
 function showFatal(err){if(fatalShown)return;fatalShown=true;openModal({label:"Помилка",html:`<h2>Щось пішло не так</h2><p>Раунд зупинено, але прогрес збережено.</p><p class="small muted">${esc(err&&err.message||err)}</p><button class="btn btn-primary" data-act="ok">На головну</button>`,acts:{ok:()=>{closeAllModals();fatalShown=false;go("home")}}})}
 
 function loadConfig(){CF.cacheLoad();if(!CL||!CL.onWeb)return;CL.configGet().then(d=>{CF.cacheSave(d);CF.apply(d);if(screen!=="game"&&screen!=="editor")rerender()}).catch(e=>console.warn("config",e.message))}
+/* ---------- АВТООНОВЛЕННЯ: сайт сам підхоплює нову версію, без Ctrl+F5 ----------
+   build.py вшиває OWL_BUILD (хеш коду) і кладе поруч version.txt з тим самим хешем.
+   Відкрили сторінку, а на сервері новіша версія — тихо перезавантажуємо (один раз на версію).
+   Поки сторінка відкрита — перевіряємо раз на 5 хв і коли повертаються на вкладку;
+   посеред гри не заважаємо, а після гри показуємо плашку «Оновити». */
+const UPD=(()=>{
+  const B=typeof OWL_BUILD==="string"?OWL_BUILD:"";
+  const on=!!(B&&!ADMIN_BUILD&&CL&&CL.onWeb&&window.fetch&&window.URL);
+  const t0=Date.now();let last=0,pend=null,bar=null;
+  const inGame=()=>screen==="game"||screen==="grinch";
+  const typing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value)};
+  const urlFor=v=>{const u=new URL(location.href);u.searchParams.set("v",v);return u.toString()};
+  async function latest(){
+    try{const r=await fetch(new URL("version.txt?t="+Date.now(),location.href).toString(),{cache:"no-store"});if(!r.ok)return null;
+      const v=(await r.text()).trim().split(/\s+/)[0];return /^[0-9a-f]{8,40}$/.test(v)?v:null}catch(e){return null}}
+  function reload(v){
+    if(new URL(location.href).searchParams.get("v")===v)return false;   // цю версію вже пробували — без зациклення
+    try{if(sessionStorage.getItem("owl-upd")===v)return false;sessionStorage.setItem("owl-upd",v)}catch(e){}
+    location.replace(urlFor(v));return true}
+  function show(v){
+    if(bar&&bar.isConnected)return;
+    bar=document.createElement("div");bar.className="upd-bar";bar.setAttribute("role","status");
+    bar.innerHTML=`<span>Вийшла нова версія гри.</span><button class="btn btn-primary" type="button" data-u="go">Оновити</button><button class="upd-x" type="button" data-u="x" aria-label="Закрити">✕</button>`;
+    bar.querySelector('[data-u="go"]').onclick=()=>location.replace(urlFor(v));
+    bar.querySelector('[data-u="x"]').onclick=()=>{bar.remove()};
+    document.body.appendChild(bar)}
+  async function check(boot){
+    if(!on||document.hidden)return;const t=Date.now();if(!boot&&t-last<60000)return;last=t;
+    const v=await latest();if(!v||v===B)return;
+    if(boot&&Date.now()-t0<8000&&screen==="home"&&!typing()&&reload(v))return;
+    if(inGame()){pend=v;return}
+    show(v)}
+  if(on){setInterval(()=>check(false),5*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check(false)})}
+  return{check,later(){if(pend&&!inGame()){const v=pend;pend=null;show(v)}},get on(){return on},build:B,_check:b=>{last=0;return check(b)}};
+})();
 function boot(){
   loadConfig();
   V=ARC.Renderer($("#world"));applyCosmetics();V.resize();applyMotion();initPointer($("#world"));
   go("home");
   requestAnimationFrame(t=>{lastFrame=t;loop(t)});
+  UPD.check(true);
   if(CL)cloudBoot();
   if(!CL||!CL.enabled){streakReady=true;setTimeout(checkStreak,400)}
   // фіксуємо сторінку: без зсуву вкладки, pull-to-refresh і свайпу вбік (Telegram/Instagram/iOS)
@@ -4307,7 +4351,7 @@ function boot(){
   document.addEventListener("visibilitychange",()=>MUS.sync());
 }
 /* тестові гачки */
-OWL.UI={MUS,openLeaderboard,checkStreak,go,startRound,openSettings,pauseGame,get G(){return G},get screen(){return screen},get V(){return V},setState:s=>{S=s},save,closeAllModals,handleEvents};
+OWL.UI={UPD,MUS,openLeaderboard,checkStreak,go,startRound,openSettings,pauseGame,get G(){return G},get screen(){return screen},get V(){return V},setState:s=>{S=s},save,closeAllModals,handleEvents};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();
 
