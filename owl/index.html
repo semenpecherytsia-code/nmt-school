@@ -748,7 +748,7 @@ body.reduce #app::before{animation:none}
 </div>
 <script>
 "use strict";
-const OWL_BUILD="1a159527ca5e";
+const OWL_BUILD="951beee53e8d";
 /* ---- core.js ---- */
 /* ============================================================
    CORE — чисті функції без DOM: випадковість, дроби, формат,
@@ -3800,14 +3800,31 @@ RENDER.home=function(){
 };
 
 /* ---------- РОЗДІЛ 5: ГРІНЧ (схований, доки адмін не відкриє в «Редакторі рівнів») ---------- */
-const grinchOk=()=>ADMIN||!CF.grinchHidden();
-const grinchChapter=()=>grinchOk()?`<section class="chapter gr-chap"><h3>Розділ 5. Прогресії${CF.grinchHidden()?' <span class="tag warn">Сховано</span>':""}</h3><div class="levels">
+/* Пряме посилання на гру (Pablo, 15.12): …/owl/?go=grinch, на сайті — matannmt.com/game/grinch.
+   Після входу й нікнейму гравець одразу потрапляє в гру «Грінч».
+   Pablo вибрав (15.12): лише коли Розділ 5 відкритий у редакторі; схований — гравець бачить «Гра поки закрита» (адмін грає завжди).
+   GR_LINK_OPENS=true — за посиланням Грінч відкривався б і схованим (спроби йшли б у рейтинг). */
+const GR_LINK_OPENS=false;
+const GR_LINK=(()=>{try{return new URL(location.href).searchParams.get("go")==="grinch"}catch(e){return false}})();
+const grLinkOn=()=>GR_LINK&&GR_LINK_OPENS;
+const grinchOk=()=>ADMIN||!CF.grinchHidden()||grLinkOn();
+let deepWait=GR_LINK,deepReady=false,admP=Promise.resolve();
+function deepGo(){
+  if(!deepWait||!deepReady)return;
+  if(CL&&CL.enabled&&(!CL.user||!S.nick))return;                            // спершу пошта й нікнейм
+  if(document.querySelector("[data-form=login],[data-form=nick]"))return;
+  if(screen!=="home")return;                                                 // гравець уже пішов з головної — не заважаємо
+  deepWait=false;
+  if(grinchOk()){go("grinch");return}
+  openModal({label:"Гра поки закрита",html:`<h2>Гра поки закрита</h2><p class="muted">«Грінч і прогресії» відкриється трохи згодом. А поки можна пограти в інші рівні.</p><button class="btn btn-primary" data-act="close">Добре</button>`,acts:{close:()=>closeModal()}});
+}
+const grinchChapter=()=>grinchOk()?`<section class="chapter gr-chap"><h3>Розділ 5. Прогресії${CF.grinchHidden()&&ADMIN?' <span class="tag warn">Сховано</span>':""}</h3><div class="levels">
    <div class="lv gr-lv"><span class="t">Грінч і прогресії</span><div class="row"></div>
    <div class="btn-row"><button class="btn btn-primary" style="min-height:42px;padding:6px 12px" data-act="grinch">Грати</button></div><img alt="" src="${OWL.GRINCH_ART.uri(OWL.GRINCH_ART.headOnly("grin"))}"></div></div></section>`:"";
 /* Грінч у рейтингу: окремий «рівень» 12 на сервері; поки розділ схований — спроби не записуються */
 const GR_LV=12,GR_NAME="Розділ 5. Грінч і прогресії";let GRA=null;
 const grRec={
-  recStart(){GRA=null;if(CF.grinchHidden()||!CL||!CL.enabled||!CL.user)return;GRA={cp:CL.roundStart(GR_LV).catch(()=>null),sent:false}},
+  recStart(){GRA=null;if((CF.grinchHidden()&&!grLinkOn())||!CL||!CL.enabled||!CL.user)return;GRA={cp:CL.roundStart(GR_LV).catch(()=>null),sent:false}},
   recFinish(r){const a=GRA;if(!a||a.sent)return null;a.sent=true;return a.cp.then(id=>id?CL.roundFinish(id,r):null).catch(()=>null)},
   async place(p){const ok=await p;if(ok===false)return{sus:true};if(!ok||!CL||!CL.user)return null;
     let rows=null;try{rows=await CL.lb(GR_LV,"week")}catch(e){}if(!rows)return null;const me=rows.find(x=>x.me);return me?{pos:me.pos,total:Math.max(rows.length,me.pos),tries:me.tries}:null},
@@ -4088,7 +4105,7 @@ function openLoginGate(){
     if(!next)next=firstHere?S:ST.defaults();
     ST.Store.useKey(uKey);S=next;ST.Store.save(S);if(!data)CL.push(S,true);streakReady=true;setTimeout(checkStreak,600);
     if(CL.admin)ADMIN=true;
-    applyCosmetics();closeAllModals();go("home");toast(CL.admin?"Вхід адміна: режим тестування увімкнено":data?"З поверненням! Прогрес завантажено":"Готово! Прогрес зберігатиметься за цією поштою");startVisit();needNick()}};
+    applyCosmetics();closeAllModals();go("home");toast(CL.admin?"Вхід адміна: режим тестування увімкнено":data?"З поверненням! Прогрес завантажено":"Готово! Прогрес зберігатиметься за цією поштою");startVisit();needNick();deepGo()}};
   setTimeout(()=>{const i=m.el.querySelector("#accEmail");if(i)i.focus()},50);
 }
 /* нікнейм: питаємо після входу, якщо ще немає */
@@ -4104,7 +4121,7 @@ function openNickGate(canClose){
     if(!NICK_RE.test(nick))return fail("Нікнейм: від 2 до 16 символів — літери, цифри, пробіл, _ . -");
     btn.disabled=true;btn.textContent="Перевіряю…";
     if(nick.toLowerCase()!==(S.nick||"").toLowerCase()&&!(await CL.nickFree(nick)))return fail("Такий нікнейм уже зайнятий — спробуй інший.");
-    S.nick=nick;save();if(CL.user)CL.push(S,true);closeAllModals();toast("Привіт, "+nick+"!");if(screen!=="game")rerender()}};
+    S.nick=nick;save();if(CL.user)CL.push(S,true);closeAllModals();toast("Привіт, "+nick+"!");if(screen!=="game")rerender();deepGo()}};
   setTimeout(()=>{const i=m.el.querySelector("#nickIn");if(i)i.focus()},50);
 }
 /* адмінка: гравці й статистика (як на matannmt) */
@@ -4170,11 +4187,11 @@ async function openPlayers(){
 async function cloudBoot(){
   CL.init(ADMIN_BUILD);if(!CL.enabled)return;
   if(!CL.user){openLoginGate();return}
-  ST.Store.useKey(ST.KEY+":"+CL.user.email);S=ST.Store.load();applyCosmetics();rerender();
-  CL.adminRestore().then(ok=>{if(ok){ADMIN=true;if(screen!=="game")rerender()}});
+  ST.Store.useKey(ST.KEY+":"+CL.user.email);S=ST.Store.load();applyCosmetics();rerender();deepGo();
+  admP=CL.adminRestore().then(ok=>{if(ok){ADMIN=true;if(screen!=="game")rerender()}}).catch(()=>{});
   try{const data=await CL.load();const v=data?ST.validateV2(data):null;if(v){S=v;ST.Store.save(S);applyCosmetics();if(screen!=="game")rerender()}else CL.push(S,true)}catch(e){console.warn("cloud load",e.message)}
   streakReady=true;if(screen!=="game")checkStreak();
-  startVisit();if(screen!=="game")needNick();
+  startVisit();if(screen!=="game")needNick();deepGo();
 }
 
 /* ---------- СЕРІЯ ДНІВ ---------- */
@@ -4202,7 +4219,7 @@ async function openLeaderboard(lv){
   const L=ARCADE.LEVELS;
   const end=ST.weekStart(now())+7*ST.DAY,left=end-now(),dd=Math.floor(left/864e5),hh=Math.floor(left%864e5/36e5);
   const head=()=>`<h2>${IC.trophy.replace("<svg",'<svg width="28" height="28" style="vertical-align:-5px"')} Рейтинг</h2>
-    <label class="lb-lv"><span class="sr">Рівень</span><select id="lbLv">${vis.map(i=>`<option value="${i}"${i===LB.lv?" selected":""}>${i+1}. ${esc(L[i].name)}</option>`).join("")}${grOn?`<option value="${GR_LV}"${isGr()?" selected":""}>${GR_NAME}${CF.grinchHidden()?" (сховано)":""}</option>`:""}</select></label>
+    <label class="lb-lv"><span class="sr">Рівень</span><select id="lbLv">${vis.map(i=>`<option value="${i}"${i===LB.lv?" selected":""}>${i+1}. ${esc(L[i].name)}</option>`).join("")}${grOn?`<option value="${GR_LV}"${isGr()?" selected":""}>${GR_NAME}${CF.grinchHidden()&&ADMIN?" (сховано)":""}</option>`:""}</select></label>
     <div class="lb-tabs" role="tablist"><button class="lb-tab${LB.per==="week"?" on":""}" role="tab" aria-selected="${LB.per==="week"}" data-act="per" data-p="week">Тиждень</button><button class="lb-tab${LB.per==="all"?" on":""}" role="tab" aria-selected="${LB.per==="all"}" data-act="per" data-p="all">За весь час</button></div>
     <p class="muted small">Рахується лише перша спроба. Спершу бали (правильна відповідь +1, ${isGr()?"сніжинка після фінішу +1":"сердечко після перемоги +1"}), при рівних балах вище той, хто швидше.${isGr()&&CF.grinchHidden()?" Поки розділ схований, спроби не записуються.":""}${LB.per==="week"?` Новий тиждень через ${dd} д ${hh} год.`:""}</p>`;
   const close=`<button class="btn btn-primary" data-act="close">Закрити</button>`;
@@ -4358,7 +4375,7 @@ function loop(t){
 let fatalShown=false;
 function showFatal(err){if(fatalShown)return;fatalShown=true;openModal({label:"Помилка",html:`<h2>Щось пішло не так</h2><p>Раунд зупинено, але прогрес збережено.</p><p class="small muted">${esc(err&&err.message||err)}</p><button class="btn btn-primary" data-act="ok">На головну</button>`,acts:{ok:()=>{closeAllModals();fatalShown=false;go("home")}}})}
 
-function loadConfig(){CF.cacheLoad();if(!CL||!CL.onWeb)return;CL.configGet().then(d=>{CF.cacheSave(d);CF.apply(d);if(screen!=="game"&&screen!=="editor")rerender()}).catch(e=>console.warn("config",e.message))}
+function loadConfig(){CF.cacheLoad();if(!CL||!CL.onWeb)return Promise.resolve();return CL.configGet().then(d=>{CF.cacheSave(d);CF.apply(d);if(screen!=="game"&&screen!=="editor")rerender()}).catch(e=>console.warn("config",e.message))}
 /* ---------- АВТООНОВЛЕННЯ: сайт сам підхоплює нову версію, без Ctrl+F5 ----------
    build.py вшиває OWL_BUILD (хеш коду) і кладе поруч version.txt з тим самим хешем.
    Відкрили сторінку, а на сервері новіша версія — тихо перезавантажуємо (один раз на версію).
@@ -4395,12 +4412,14 @@ const UPD=(()=>{
   return{check,later(){if(pend&&!inGame()){const v=pend;pend=null;show(v)}},get on(){return on},build:B,_check:b=>{last=0;return check(b)}};
 })();
 function boot(){
-  loadConfig();
+  const cfgP=loadConfig();
   V=ARC.Renderer($("#world"));applyCosmetics();V.resize();applyMotion();initPointer($("#world"));
   go("home");
   requestAnimationFrame(t=>{lastFrame=t;loop(t)});
-  UPD.check(true);
+  const updP=UPD.check(true);
   if(CL)cloudBoot();
+  // пряме посилання: чекаємо перевірку версії, налаштування з сервера й вхід адміна (не довше 8 с), тоді — у гру
+  if(GR_LINK)Promise.race([Promise.all([updP,cfgP,admP]).catch(()=>{}),new Promise(r=>setTimeout(r,8000))]).then(()=>{deepReady=true;deepGo()});
   if(!CL||!CL.enabled){streakReady=true;setTimeout(checkStreak,400)}
   // фіксуємо сторінку: без зсуву вкладки, pull-to-refresh і свайпу вбік (Telegram/Instagram/iOS)
   let tY=0,tX=0;
