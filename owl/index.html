@@ -748,7 +748,7 @@ body.reduce #app::before{animation:none}
 </div>
 <script>
 "use strict";
-const OWL_BUILD="951beee53e8d";
+const OWL_BUILD="c6a9610de3cf";
 /* ---- core.js ---- */
 /* ============================================================
    CORE — чисті функції без DOM: випадковість, дроби, формат,
@@ -3012,8 +3012,8 @@ function loadImages(){
   add("grin",P.head("grin"));add("ouch",P.head("ouch"));add("joy",P.head("joy"));add("happy",P.head("happy"));
 }
 
-function newState(){
-  return{phase:"intro",lives:LIVES,score:0,wrong:0,done:0,res:[],miss:[],order:shuffle(TASKS.map((_,i)=>i)),qn:0,task:null,gifts:[],choice:-1,
+function newState(){   // завдання йдуть по порядку 1→12, як у Word-файлі «Прогресії» (Pablo, 15.12); відповіді на дорогах — у випадковому порядку
+  return{phase:"intro",lives:LIVES,score:0,wrong:0,done:0,res:[],miss:[],order:TASKS.map((_,i)=>i),qn:0,task:null,gifts:[],choice:-1,
     pos:0,v:0,vT:0,gx:0,gxT:0,legPh:0,expr:"grin",exprT:0,shake:0,flash:0,flashCol:"255,80,80",
     t:0,el:0,runT:0,paused:false,finishU:null,won:false,endT:0,treeGrow:0,fw:0,lastTick:0,beat:0,giftT:0,confT:0};
 }
