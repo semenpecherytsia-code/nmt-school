@@ -748,7 +748,7 @@ body.reduce #app::before{animation:none}
 </div>
 <script>
 "use strict";
-const OWL_BUILD="00d20b3c827d";
+const OWL_BUILD="44d612624e90";
 /* ---- core.js ---- */
 /* ============================================================
    CORE — чисті функції без DOM: випадковість, дроби, формат,
@@ -2913,7 +2913,7 @@ OWL.GRINCH_ART={PARTS,full,headOnly,uri,HEART:[141,176]};   // HEART — цен�
    ============================================================ */
 (function(){
 const ART=OWL.GRINCH_ART;
-const LIVES=3,T_BASE=60;   // 60 с на кожне завдання, без режимів (Pablo, 09.12)
+const LIVES=3,T_BASE=75;   // 75 с на кожне завдання (Pablo 16.12; було 60), без режимів
 const F=4,D0=4.4,DHIT=.42,V_RUN=5.2,V_DASH=9,RW=1.55;
 
 /* ---------- задачі (з файлу «Прогресії»; 6, 10, 11 — замінені за повідомленням з ТГ, Pablo 15.12) ---------- */
@@ -3015,7 +3015,7 @@ function loadImages(){
 function newState(){   // завдання йдуть по порядку 1→12, як у Word-файлі «Прогресії» (Pablo, 15.12); відповіді на дорогах — у випадковому порядку
   return{phase:"intro",lives:LIVES,score:0,wrong:0,done:0,res:[],miss:[],order:TASKS.map((_,i)=>i),qn:0,task:null,gifts:[],choice:-1,
     pos:0,v:0,vT:0,gx:0,gxT:0,legPh:0,expr:"grin",exprT:0,shake:0,flash:0,flashCol:"255,80,80",
-    t:0,el:0,runT:0,paused:false,finishU:null,won:false,endT:0,treeGrow:0,fw:0,lastTick:0,beat:0,giftT:0,confT:0};
+    t:0,el:0,runT:0,paused:false,finishU:null,won:false,endT:0,treeGrow:0,fw:0,lastTick:0,beat:0,giftT:0,confT:0,askT0:0};
 }
 
 /* ---------- DOM ---------- */
@@ -3139,10 +3139,12 @@ function nextQuestion(){
   const lanes=shuffle([0,1,2]);const cols=shuffle(GIFT_COL.slice());
   st.gifts=t.o.map((lab,i)=>({lane:lanes[i],label:lab,ok:i===t.a,d:D0,born:st.t,state:"idle",col:cols[i],open:0,alpha:1}));
   st.gifts.sort((a,b)=>a.lane-b.lane);
-  st.phase="ask";st.vT=askV();setQ(t);SND.sfx("pop");
+  st.phase="ask";st.askT0=st.t;st.vT=askVel(D0-DHIT,askT());setQ(t);SND.sfx("pop");
 }
-const askT=()=>T_BASE;
-const askV=()=>(D0-DHIT)/askT();
+const askT=()=>T_BASE,K_ASK=3;
+// швидкість, з якою подарунки рівно за tau с проїдуть відстань d: st.v плавно (K_ASK) переходить до неї,
+// тому віднімаємо шлях, який дорога ще проїде, гальмуючи з бігу (інакше замість 60 с виходило ~37 с)
+function askVel(d,tau){const e=(1-Math.exp(-K_ASK*tau))/K_ASK;return clamp((d-st.v*e)/Math.max(.05,tau-e),0,V_RUN)}
 function choose(l){
   if(!st||st.phase!=="ask"||st.paused)return;
   st.choice=l;st.gxT=l-1;st.phase="dash";st.vT=V_DASH;SND.sfx("dash");
@@ -3300,7 +3302,7 @@ function update(dt,rdt){
   const hn=$(".gr-hint");if(hn)hn.classList.toggle("off",st.phase!=="ask");const vg=$(".gr-vig");if(vg)vg.classList.toggle("on",st.phase==="ask");
   if(["run","ask","dash","finish"].includes(st.phase))st.el+=dt;
   // швидкість
-  const k=st.phase==="dash"?8:st.phase==="ask"?3:2.2;
+  const k=st.phase==="dash"?8:st.phase==="ask"?K_ASK:2.2;
   st.v=lerp(st.v,st.vT,1-Math.exp(-k*dt));
   if(st.phase==="intro")st.v=1.2;
   const dp=st.v*dt;st.pos+=dp;
@@ -3312,8 +3314,11 @@ function update(dt,rdt){
   // фази
   if(st.phase==="run"){st.runT-=dt;if(st.runT<=0)nextQuestion()}
   else if(st.phase==="ask"){
-    const lead=st.gifts[0];if(lead&&lead.d<=DHIT){st.choice=-1;resolve(true)}
-    else if(lead){const left=(lead.d-DHIT)/Math.max(.001,st.v||askV());const fr=clamp((lead.d-DHIT)/(D0-DHIT),0,1);
+    // час — за годинником гри: рівно askT() с від появи подарунків; подарунки під'їжджають саме до кінця часу
+    const lead=st.gifts[0],rem=askT()-(st.t-st.askT0);
+    for(const g of st.gifts)if(g.d<DHIT)g.d=DHIT;
+    if(lead&&rem<=0){st.choice=-1;resolve(true)}
+    else if(lead){if(rem>.4)st.vT=askVel(lead.d-DHIT,rem);const fr=clamp(rem/askT(),0,1);
       const tb=$(".gr-timer i");if(tb){tb.style.width=fr*100+"%";tb.style.background=fr>.5?"linear-gradient(90deg,#5ee08a,#b5f06a)":fr>.22?"linear-gradient(90deg,#ffd23f,#ffb02e)":"linear-gradient(90deg,#ff5a5a,#ff8a5a)"}
       if(fr<.2&&st.t-st.lastTick>.5){st.lastTick=st.t;SND.sfx("tick")}}}
   else if(st.phase==="dash"){const g=st.gifts.find(x=>x.lane===st.choice);if(g&&g.d<=DHIT)resolve(false)}
