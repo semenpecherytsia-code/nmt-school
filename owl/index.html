@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 </head>
 <body>
-<title>Совиний кошик</title>
-<meta name="description" content="Гра: сова ловить хмаринки з правильними виразами">
+<title>НМТ ігри</title>
+<meta name="description" content="Тригонометричний тир і гра на прогресії">
 <meta name="color-scheme" content="only light">
 <meta name="supported-color-schemes" content="light">
 <meta name="theme-color" content="#ff8a00">
@@ -748,7 +748,7 @@ body.reduce #app::before{animation:none}
 </div>
 <script>
 "use strict";
-const OWL_BUILD="79538cf0b9af";
+const OWL_BUILD="859c6733b5e4";
 /* ---- core.js ---- */
 /* ============================================================
    CORE — чисті функції без DOM: випадковість, дроби, формат,
@@ -1489,12 +1489,11 @@ OWL.TOPICS=TOPICS;OWL.SK=SK;OWL.genTask=genTask;OWL.validateTask=validateTask;OW
 (function(){
 const {Fr,fmtNum,sup,sub,gcd}=OWL;
 const CHAPTERS=[
-  {id:"c1",name:"Розділ 1. Обчислення",levels:[0,1,2,3]},
-  {id:"c2",name:"Розділ 2. Степені й корені",levels:[4,5,6]},
-  {id:"c3",name:"Розділ 3. Рівняння",levels:[7,8]},
-  {id:"c4",name:"Розділ 4. Тригонометрія й логарифми",levels:[9,10]},
-  {id:"c5",name:"Фінал",levels:[11]},
+  {id:"c1",name:"Розділ 1. Тригонометрія",levels:[9]},
 ];
+/* У грі лишилися тільки тир (Розділ 1) і гра на прогресії (Розділ 2) — Pablo, 28.12.
+   Номери рівнів не змінюємо: за ними на сервері зберігаються рейтинг і зірки. */
+const ACTIVE=CHAPTERS.flatMap(c=>c.levels);
 function exprFor(R,v){
   const f=[()=>{const a=R.int(1,v-1);return [`${a} + ${v-a}`]},()=>{const b=R.int(2,15);return [`${v+b} − ${b}`]},()=>{const k=R.int(2,6);return [`${v*k} : ${k}`]}];
   if(v>=7)f.push(()=>{const x=R.int(2,Math.min(5,Math.floor((v-1)/2)));const y=R.int(2,Math.floor((v-1)/x));return [`${x} · ${y} + ${v-x*y}`]});
@@ -1683,7 +1682,7 @@ const TIR_SET=[
  ["sin 450°",1,"1","період 360°: sin 450° = sin 90° = 1"],
  ["tg 225°",1,"1","tg 225° = tg(180° + 45°) = tg 45° = 1"]];
 const tirSet=()=>TIR_SET.map(([t,v,vs,w])=>({t,v,vs,w}));
-OWL.ARCADE={CHAPTERS,LEVELS,V1_MAP,quadTxt,MIX_POOL,trigAll,tirSet};
+OWL.ARCADE={CHAPTERS,ACTIVE,LEVELS,V1_MAP,quadTxt,MIX_POOL,trigAll,tirSet};
 })();
 
 /* ---- state.js ---- */
@@ -2692,7 +2691,7 @@ function clean(o){
   C.hidden.lv=Array.isArray(h.lv)?[...new Set(h.lv.filter(i=>Number.isInteger(i)&&i>=0&&i<L.length))].sort((a,b)=>a-b):[];
   C.hidden.tir=!!h.tir;C.hidden.d=!!h.d;C.hidden.w=!!h.w;
   C.hidden.grinch=h.grinch!==false;                         // гра «Грінч» схована, доки адмін не відкриє
-  if(C.hidden.lv.length>=L.length)C.hidden.lv=[];          // хоча б один рівень завжди видно
+  if(A.ACTIVE.every(i=>C.hidden.lv.includes(i)))C.hidden.lv=C.hidden.lv.filter(i=>!A.ACTIVE.includes(i));   // хоча б один рівень завжди видно
   if(o.lv&&typeof o.lv==="object")for(const k of Object.keys(o.lv)){const i=+k;if(!(Number.isInteger(i)&&i>=0&&i<L.length))continue;
     const e=o.lv[k]&&typeof o.lv[k]==="object"?o.lv[k]:{};const r={};
     for(const [f,n] of [["name",60],["trains",160],["tip",400]]){const v=str(e[f],n).trim();if(v)r[f]=v}
@@ -2710,7 +2709,7 @@ function apply(o){
   const ti=L.findIndex(l=>l.tir);A.tirCustom=(ti>=0&&CUR.lv[ti]&&CUR.lv[ti].custom)||(CUR.tir?CUR.tir.custom:null);
   return CUR;
 }
-const isHidden=i=>CUR.hidden.lv.includes(i);
+const isHidden=i=>!A.ACTIVE.includes(i)||CUR.hidden.lv.includes(i);
 const visible=()=>L.map((_,i)=>i).filter(i=>!isHidden(i));
 function cacheLoad(){try{const t=localStorage.getItem(CACHE);if(t)apply(JSON.parse(t))}catch(e){}}
 function cacheSave(o){try{localStorage.setItem(CACHE,JSON.stringify(o||{}))}catch(e){}}
@@ -2916,7 +2915,7 @@ OWL.GRINCH_ART={PARTS,full,headOnly,uri,HEART:[141,176]};   // HEART — цен�
 
 /* ---- grinch.js ---- */
 /* ============================================================
-   GRINCH — «Грінч і прогресії» (Розділ 5, поки лише для адмінів).
+   GRINCH — «Грінч і прогресії» (Розділ 2).
    Грінч біжить трьома дорогами; вгорі умова, на дорогах подарунки
    з варіантами. 3 сніжинки-життя; 12 задач (кожна один раз) — фініш.
    Бали: +1 за правильну, після фінішу +1 за кожну сніжинку (макс. 12 + 3).
@@ -3225,7 +3224,7 @@ function showIntro(){
   st.phase="intro";
   showOv(`<div class="gr-card gr-intro">
     <div class="gr-por"><img alt="Грінч" src="${ART.uri(ART.full("grin"))}"></div>
-    <div class="gr-itx"><p class="gr-eye">Розділ 5 · Прогресії</p><h2>Грінч біжить до фінішу</h2>
+    <div class="gr-itx"><p class="gr-eye">Розділ 2 · Прогресії</p><h2>Грінч біжить до фінішу</h2>
     <ul class="gr-rules">
       <li><span>🎁</span><span>Угорі — умова, на трьох дорогах — подарунки з відповідями.</span></li>
       <li><span>👆</span><span>Натисни на дорогу з правильною відповіддю<span class="gr-keys"> (або клавіші 1, 2, 3)</span>.</span></li>
@@ -3788,7 +3787,7 @@ const fmtSec=v=>String(Math.round(v*10)/10).replace(".",",");
 /* ---------- режим тестування (адмін) ---------- */
 const ADMIN_BUILD=false/*ADMIN_BUILD*/;
 let ADMIN=ADMIN_BUILD;
-function setAdmin(v){if(!ADMIN_BUILD&&!(CL&&CL.admin))return;ADMIN=v;toast(v?"Режим тестування увімкнено: усі рівні відкриті":"Режим тестування вимкнено");rerender()}
+function setAdmin(v){if(!ADMIN_BUILD&&!(CL&&CL.admin))return;ADMIN=v;toast(v?"Режим тестування увімкнено: усі розділи відкриті":"Режим тестування вимкнено");rerender()}
 const openN=()=>ADMIN?12:S.arcade.open;
 const CF=OWL.CFG;
 const lvHidden=i=>CF.isHidden(i);
@@ -3797,48 +3796,50 @@ function lvLocked(i){if(ADMIN||i===0||i+1<=S.arcade.open)return false;let j=i-1;
 function nextLevel(){const vis=CF.visible();const open=vis.filter(i=>!lvLocked(i));return open.find(i=>!(S.arcade.stars[i]>0))??open[open.length-1]??vis[0]??0}
 function nextAfter(lv){return CF.visible().find(i=>i>lv)}
 const adminBar=()=>{const cl=CL&&CL.admin;const pl=cl?` · <button class="link" data-act="adminPlayers">Гравці</button> · <button class="link" data-act="adminEditor">Редактор рівнів</button>`:"";
-  if(ADMIN)return `<div class="notice warn" role="status"><div><b>Режим тестування.</b> Усі рівні відкриті, навчання не обовʼязкове. <button class="link" data-act="adminOff">Вимкнути${cl?"":" до перезапуску"}</button>${pl}</div></div>`;
+  if(ADMIN)return `<div class="notice warn" role="status"><div><b>Режим тестування.</b> Усі розділи відкриті, навіть сховані. <button class="link" data-act="adminOff">Вимкнути${cl?"":" до перезапуску"}</button>${pl}</div></div>`;
   return cl?`<div class="notice info" role="status"><div><b>Ти адмін.</b> <button class="link" data-act="adminOn">Увімкнути режим тестування</button>${pl}</div></div>`:""};
 const adminActs={adminOff:()=>setAdmin(false),adminOn:()=>setAdmin(true),adminPlayers:()=>openPlayers(),adminEditor:()=>{if(CL&&CL.admin)go("editor")}};
 /* ---------- HOME ---------- */
 RENDER.home=function(){
-  const st=S.arcade.stars,stars=Object.values(st).reduce((x,y)=>x+(+y||0),0),next=nextLevel();
-  const first=!S.arcade.tutDone&&!ADMIN;
+  const st=S.arcade.stars,vis=CF.visible(),stars=vis.reduce((x,i)=>x+(+st[i]||0),0),next=nextLevel();
   view().innerHTML=`<div class="wrap">${topbar(false)}
-   <div class="home-hero"><p class="logo">Совиний <b>кошик</b></p><p class="muted" style="background:rgba(255,250,241,.85);border-radius:10px;padding:2px 8px">Допоможи сові впіймати хмаринки з правильними виразами.</p></div>
+   <div class="home-hero"><p class="logo">НМТ <b>ігри</b></p><p class="muted" style="background:rgba(255,250,241,.85);border-radius:10px;padding:2px 8px">Тир із тригонометрії та пригода з прогресіями.</p></div>
    ${storageNotice()}${adminBar()}
-   <div class="next"><div class="txt"><div class="eyebrow">${first?"З чого почати":"Продовжити"}</div><h3>${first?"Коротке навчання: дві хмаринки":esc(ARCADE.LEVELS[next].name)}</h3><p class="muted small">${first?"Покаже, як ловити хмаринки кошиком.":`Зібрано зірок: ${stars} із ${CF.visible().length*3}`}</p></div>
-    <div class="btn-row" style="flex:1 1 260px"><button class="btn btn-primary" data-act="${first?"tut":"play"}">${first?"Почати навчання":"Грати"}</button><button class="btn btn-ghost" data-act="arcade">Усі рівні</button></div></div>
+   <div class="next"><div class="txt"><div class="eyebrow">Розділ 1</div><h3>${esc(ARCADE.LEVELS[next].name)}</h3><p class="muted small">Зібрано зірок: ${stars} із ${vis.length*3}</p></div>
+    <div class="btn-row" style="flex:1 1 260px"><button class="btn btn-primary" data-act="play">Грати</button><button class="btn btn-ghost" data-act="arcade">Усі розділи</button></div></div>
    <div class="home-extra"><button class="btn btn-ghost lb-btn" data-act="lb">${IC.trophy} Рейтинг</button></div>
    <div class="home-spacer" aria-hidden="true"></div></div>`;
-  VACTS={...commonActs,...adminActs,lb:()=>openLeaderboard(),arcade:()=>go("map"),tut:()=>startRound(0,{tutorial:true,from:"home"}),play:()=>{go("map");playLevel(next)}};
+  VACTS={...commonActs,...adminActs,lb:()=>openLeaderboard(),arcade:()=>go("map"),play:()=>{go("map");playLevel(next)}};
   refreshBadges();
 };
 
-/* ---------- РОЗДІЛ 5: ГРІНЧ (схований, доки адмін не відкриє в «Редакторі рівнів») ---------- */
-/* Пряме посилання на гру (Pablo, 15.12): …/owl/?go=grinch, на сайті — matannmt.com/game/grinch.
+/* ---------- РОЗДІЛ 2: ГРІНЧ (схований, доки адмін не відкриє в «Редакторі рівнів») ---------- */
+/* ?go=tir — одразу «Тригонометричний тир» (картка на matanschool, 28.12).
+   Пряме посилання на гру (Pablo, 15.12): …/owl/?go=grinch, на сайті — matannmt.com/game/grinch.
    Після входу й нікнейму гравець одразу потрапляє в гру «Грінч».
-   Pablo вибрав (15.12): лише коли Розділ 5 відкритий у редакторі; схований — гравець бачить «Гра поки закрита» (адмін грає завжди).
+   Pablo вибрав (15.12): лише коли Розділ 2 відкритий у редакторі; схований — гравець бачить «Гра поки закрита» (адмін грає завжди).
    GR_LINK_OPENS=true — за посиланням Грінч відкривався б і схованим (спроби йшли б у рейтинг). */
 const GR_LINK_OPENS=false;
-const GR_LINK=(()=>{try{return new URL(location.href).searchParams.get("go")==="grinch"}catch(e){return false}})();
+const GO_LINK=(()=>{try{const g=new URL(location.href).searchParams.get("go");return g==="grinch"||g==="tir"?g:null}catch(e){return null}})();
+const GR_LINK=GO_LINK==="grinch";
 const grLinkOn=()=>GR_LINK&&GR_LINK_OPENS;
 const grinchOk=()=>ADMIN||!CF.grinchHidden()||grLinkOn();
-let deepWait=GR_LINK,deepReady=false,admP=Promise.resolve();
+let deepWait=!!GO_LINK,deepReady=false,admP=Promise.resolve();
 function deepGo(){
   if(!deepWait||!deepReady)return;
   if(CL&&CL.enabled&&(!CL.user||!S.nick))return;                            // спершу пошта й нікнейм
   if(document.querySelector("[data-form=login],[data-form=nick]"))return;
   if(screen!=="home")return;                                                 // гравець уже пішов з головної — не заважаємо
   deepWait=false;
+  if(GO_LINK==="tir"){playLevel(TRIG_LV);return}
   if(grinchOk()){go("grinch");return}
-  openModal({label:"Гра поки закрита",html:`<h2>Гра поки закрита</h2><p class="muted">«Грінч і прогресії» відкриється трохи згодом. А поки можна пограти в інші рівні.</p><button class="btn btn-primary" data-act="close">Добре</button>`,acts:{close:()=>closeModal()}});
+  openModal({label:"Гра поки закрита",html:`<h2>Гра поки закрита</h2><p class="muted">«Грінч і прогресії» відкриється трохи згодом. А поки можна пограти в «Тригонометричний тир».</p><button class="btn btn-primary" data-act="close">Добре</button>`,acts:{close:()=>closeModal()}});
 }
-const grinchChapter=()=>grinchOk()?`<section class="chapter gr-chap"><h3>Розділ 5. Прогресії${CF.grinchHidden()&&ADMIN?' <span class="tag warn">Сховано</span>':""}</h3><div class="levels">
+const grinchChapter=()=>grinchOk()?`<section class="chapter gr-chap"><h3>Розділ 2. Прогресії${CF.grinchHidden()&&ADMIN?' <span class="tag warn">Сховано</span>':""}</h3><div class="levels">
    <div class="lv gr-lv"><span class="t">Грінч і прогресії</span><div class="row"></div>
    <div class="btn-row"><button class="btn btn-primary" style="min-height:42px;padding:6px 12px" data-act="grinch">Грати</button></div><img alt="" src="${OWL.GRINCH_ART.uri(OWL.GRINCH_ART.headOnly("grin"))}"></div></div></section>`:"";
 /* Грінч у рейтингу: окремий «рівень» 12 на сервері; поки розділ схований — спроби не записуються */
-const GR_LV=12,GR_NAME="Розділ 5. Грінч і прогресії";let GRA=null;
+const GR_LV=12,GR_NAME="Розділ 2. Грінч і прогресії";let GRA=null;
 const grRec={
   recStart(){GRA=null;if((CF.grinchHidden()&&!grLinkOn())||!CL||!CL.enabled||!CL.user)return;GRA={cp:CL.roundStart(GR_LV).catch(()=>null),sent:false}},
   recFinish(r){const a=GRA;if(!a||a.sent)return null;a.sent=true;return a.cp.then(id=>id?CL.roundFinish(id,r):null).catch(()=>null)},
@@ -3851,34 +3852,20 @@ RENDER.grinch=function(){if(!grinchOk()){go("map");return}if(OWL.GRINCH.mounted&
 const TRIG_LV=ARCADE.LEVELS.findIndex(l=>l.skill==="trig-values");
 function playTir(){startRound(TRIG_LV,{tir:true})}
 function playSpecial(){go("map")}
-function setHint(){const set=S.settings;return set.control==="buttons"?"Спокійний режим: хмаринки зʼявляються по одній, ти натискаєш «Ловити» або «Пропустити».":`Від появи хмаринки до кошика: ${ARC.FALL[set.speed]} с. ${set.speed===2?"На цій швидкості пропущена правильна хмаринка забирає сердечко.":""}`}
 RENDER.map=function(){
   const L=ARCADE.LEVELS,st=S.arcade.stars,next=nextLevel();
-  const set=S.settings;
-  const seg=(name,vals,cur)=>`<div class="seg" role="group" aria-label="${name}">${vals.map((v,i)=>`<button data-act="set" data-k="${name}" data-v="${i}" aria-pressed="${cur===i}">${v}</button>`).join("")}</div>`;
-  view().innerHTML=`<div class="wrap">${topbar(true,"Аркада")}${adminBar()}
-   <details class="card setcard" id="setCard"${setOpen()?" open":""}><summary><span>Налаштування гри</span><span class="set-sum" id="setSum">${setSummary()}</span></summary><div class="setrow">
-     <label>Швидкість хмаринок${seg("speed",ARC.SPEED_NAMES,set.speed)}</label>
-     <label>Математика${seg("math",["Базова","Складніша"],set.math)}</label>
-     <label>Керування${seg("control",["Рухати сову","Кнопки"],set.control==="move"?0:1)}</label>
-     <label id="timerRow"${set.control==="buttons"?"":" hidden"}>Таймер${seg("calmTimer",["Вимкнено","10 секунд"],set.calmTimer?1:0)}</label>
-   </div><p class="small muted"><span id="setHint">${setHint()}</span> <button class="link" data-act="tut">Пройти навчання ще раз</button></p></details>
-   ${ARCADE.CHAPTERS.map(ch=>(ch.id==="c5"?grinchChapter():"")+(()=>{const lvs=ch.levels.filter(i=>ADMIN||!lvHidden(i));if(!lvs.length)return "";const got=lvs.reduce((s,i)=>s+(st[i]||0),0);return `<section class="chapter"><h3>${ch.name}<span class="sum">${got} / ${lvs.length*3} зірок</span></h3><div class="levels">
+  view().innerHTML=`<div class="wrap">${topbar(true,"Розділи")}${adminBar()}
+   ${ARCADE.CHAPTERS.map(ch=>(()=>{const lvs=ch.levels.filter(i=>ADMIN||!lvHidden(i));if(!lvs.length)return "";const got=lvs.reduce((s,i)=>s+(st[i]||0),0);return `<section class="chapter"><h3>${ch.name}<span class="sum">${got} / ${lvs.length*3} зірок</span></h3><div class="levels">
      ${lvs.map(i=>{const locked=lvLocked(i);return `<div class="lv${i===next&&!locked?" next-up":""}" aria-disabled="${locked}">
        <span class="t">${esc(L[i].name)}${lvHidden(i)?' <span class="tag warn">Сховано</span>':""}</span>
        <div class="row">${locked?`<span class="small muted">Відкриється після попереднього рівня</span>`:starsHtml(st[i]||0)}</div>
        <div class="btn-row">${locked?"":`<button class="btn btn-primary" style="min-height:42px;padding:6px 12px" data-act="lvl" data-i="${i}" aria-label="Грати рівень ${i+1}">Грати</button>`}</div></div>`}).join("")}</div></section>`})()).join("")}
+   ${grinchChapter()}
   </div>`;
-  VACTS={...commonActs,...adminActs,grinch:()=>{if(grinchOk())go("grinch")},back:()=>go("home"),tut:()=>startRound(0,{tutorial:true,from:"map"}),lb:()=>openLeaderboard(),tir:()=>playTir(),
-    lvl:b=>{const i=+b.dataset.i;if(!S.arcade.tutDone&&!ADMIN)startRound(0,{tutorial:true,from:"map",after:i});else playLevel(i)},
-    set:b=>{const k=b.dataset.k,v=+b.dataset.v;if(k==="control")S.settings.control=v?"buttons":"move";else if(k==="calmTimer")S.settings.calmTimer=!!v;else S.settings[k]=v;save();
-      b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
-      const tr=$("#timerRow");if(tr)tr.hidden=S.settings.control!=="buttons";const h=$("#setHint");if(h)h.textContent=setHint();const sm=$("#setSum");if(sm)sm.textContent=setSummary()}};
-  const sc=$("#setCard");if(sc)sc.addEventListener("toggle",()=>{try{localStorage.setItem("owl-set-open",sc.open?"1":"0")}catch(e){}});
+  VACTS={...commonActs,...adminActs,grinch:()=>{if(grinchOk())go("grinch")},back:()=>go("home"),lb:()=>openLeaderboard(),tir:()=>playTir(),
+    lvl:b=>playLevel(+b.dataset.i)};
   refreshBadges();
 };
-function setOpen(){let v=null;try{v=localStorage.getItem("owl-set-open")}catch(e){}return v==null?!matchMedia("(max-width:700px)").matches:v==="1"}
-function setSummary(){const t=S.settings;return `${ARC.SPEED_NAMES[t.speed]} · ${["Базова","Складніша"][t.math]} · ${t.control==="buttons"?"Кнопки":"Рухати сову"}`}
 /* «Грати» одразу запускає гру, без вікна перед рівнем */
 function playLevel(i){
   if(!S.arcade.seen)S.arcade.seen=[];
@@ -4015,13 +4002,13 @@ RENDER.editor=function(){
     <label class="ed-sw"><input type="checkbox" data-act="edShow" data-k="${key}" ${hidden?"":"checked"}> Показувати</label>
     ${key==="d"||key==="w"||key==="grinch"?"":`<button class="btn btn-ghost" style="min-height:40px" data-act="edOpen" data-k="${key}">Змінити</button>`}</div>`;
   view().innerHTML=`<div class="wrap">${topbar(true,"Редактор рівнів")}
-   <div class="notice info"><div>Тут можна сховати рівні, змінити назву, підказку, правило і всі вирази. Після «Опублікувати» зміни побачать усі гравці на сайті.</div></div>
-   <div class="card">${O.map((o,i)=>{const e=EDIT.lv[i]||{};return row(i,`${i+1}. `,e.name||o.name,e.trains?"Тренує: "+e.trains:"Тренує: "+o.trains,H.lv.includes(i),!!e.custom)}).join("")}
-    ${row("grinch","Розділ 5. ","Грінч і прогресії","Гра на прогресії: 3 дороги, 3 сніжинки, 12 завдань",H.grinch!==false,false)}</div>
+   <div class="notice info"><div>Тут можна сховати розділ, змінити назву, підказку, правило і всі вирази. Після «Опублікувати» зміни побачать усі гравці на сайті.</div></div>
+   <div class="card">${ARCADE.ACTIVE.map((i,k)=>{const o=O[i],e=EDIT.lv[i]||{};return row(i,`Розділ ${k+1}. `,e.name||o.name,e.trains?"Тренує: "+e.trains:"Тренує: "+o.trains,H.lv.includes(i),!!e.custom)}).join("")}
+    ${row("grinch","Розділ 2. ","Грінч і прогресії","Гра на прогресії: 3 дороги, 3 сніжинки, 12 завдань",H.grinch!==false,false)}</div>
    <div class="btn-row"><button class="btn btn-primary btn-big" data-act="edPublish">Опублікувати для всіх</button><button class="btn btn-ghost" data-act="edReset">Скасувати зміни</button></div>
    <p class="small muted" id="edState">${JSON.stringify(EDIT)===JSON.stringify(CF.get())?"Змін немає.":"Є неопубліковані зміни."}</p></div>`;
   VACTS={...commonActs,back:()=>{EDIT=null;go("map")},
-    edShow:b=>{const k=b.dataset.k,on=b.checked;if(/^\d+$/.test(k)){const i=+k;H.lv=H.lv.filter(x=>x!==i);if(!on)H.lv.push(i);H.lv.sort((a,c)=>a-c);if(H.lv.length>=L.length){H.lv.pop();b.checked=true;toast("Хоча б один рівень має лишитися видимим")}}else H[k]=!on;rerender()},
+    edShow:b=>{const k=b.dataset.k,on=b.checked;if(/^\d+$/.test(k)){const i=+k;H.lv=H.lv.filter(x=>x!==i);if(!on)H.lv.push(i);H.lv.sort((a,c)=>a-c);if(ARCADE.ACTIVE.every(x=>H.lv.includes(x))){H.lv=H.lv.filter(x=>x!==i);b.checked=true;toast("Тир має лишитися видимим")}}else H[k]=!on;rerender()},
     edOpen:b=>openLevelEditor(b.dataset.k),
     edReset:()=>{EDIT=edClone();rerender();toast("Зміни скасовано")},
     edPublish:async b=>{b.disabled=true;const data=CF.clean(EDIT);try{await CL.configSet(data);CF.cacheSave(data);CF.apply(data);EDIT=edClone();toast("Опубліковано! Гравці побачать зміни після оновлення сторінки");rerender()}catch(e){b.disabled=false;toast("Не вдалося зберегти: "+e.message.slice(0,80))}}};
@@ -4030,7 +4017,7 @@ function openLevelEditor(k){
   const tir=k==="tir",i=tir?-1:+k,O=CF.ORIG[i]||{};
   const e=tir?(EDIT.tir||{}):(EDIT.lv[i]||{});const cu=e.custom;
   const start=cu||(tir?CF.tirSample():CF.sample(i));
-  const m=openModal({label:"Редагування рівня",wide:true,html:`<h2>${tir?"Тригонометричний тир":`Рівень ${i+1}`}</h2>
+  const m=openModal({label:"Редагування рівня",wide:true,html:`<h2>${tir?"Тригонометричний тир":`Розділ ${ARCADE.ACTIVE.indexOf(i)+1}`}</h2>
    ${tir?"":`<label class="ed-f">Назва<input id="edName" maxlength="60" value="${esc(e.name||"")}" placeholder="${esc(O.name)}"></label>
    <label class="ed-f">Що тренує<input id="edTrains" maxlength="160" value="${esc(e.trains||"")}" placeholder="${esc(O.trains)}"></label>
    <label class="ed-f">Підказка<textarea id="edTip" maxlength="400" rows="2" placeholder="${esc(O.tip||"")}">${esc(e.tip||"")}</textarea></label>`}
@@ -4104,7 +4091,7 @@ function accountCard(){
 function accountActs(){return{nick:()=>{closeAllModals();openNickGate(true)},logout:()=>{closeAllModals();openLoginGate(true)}}}
 function openAccount(){const m=openModal({label:"Акаунт",html:accountCard()+`<button class="btn btn-quiet" data-act="close">Закрити</button>`,acts:{}});m.acts={close:()=>closeModal(),...accountActs()}}
 function openLoginGate(canClose){
-  const m=openModal({label:"Вхід",closable:!!canClose,html:`<div class="gate"><p class="logo">Совиний <b>кошик</b></p><h2>Введи свою пошту</h2>
+  const m=openModal({label:"Вхід",closable:!!canClose,html:`<div class="gate"><p class="logo">НМТ <b>ігри</b></p><h2>Введи свою пошту</h2>
     <p class="muted">Прогрес — зірки й рівні — збережеться за цією поштою. Наступного разу просто введи її знову, на будь-якому пристрої.</p>
     <form class="acc-form" data-form="login"><input type="email" id="accEmail" required autocomplete="email" inputmode="email" placeholder="твоя@пошта.com" aria-label="Пошта"><input type="password" id="accPass" autocomplete="current-password" placeholder="Пароль адміна" aria-label="Пароль адміна" hidden><button class="btn btn-primary btn-big" type="submit">Грати</button></form>
     <p class="err" id="accMsg" hidden></p>${canClose?`<button class="btn btn-quiet" type="button" data-act="close">Скасувати</button>`:""}</div>`,acts:{}});
@@ -4134,7 +4121,7 @@ function openLoginGate(canClose){
 const NICK_RE=/^[\p{L}\p{N}][\p{L}\p{N} _.\-]{1,15}$/u;
 function needNick(){if(CL&&CL.enabled&&CL.user&&!S.nick&&!document.querySelector("[data-form=nick]"))openNickGate(false)}
 function openNickGate(canClose){
-  const m=openModal({label:"Нікнейм",closable:!!canClose,html:`<div class="gate"><p class="logo">Совиний <b>кошик</b></p><h2>${canClose?"Новий нікнейм":"Придумай нікнейм"}</h2>
+  const m=openModal({label:"Нікнейм",closable:!!canClose,html:`<div class="gate"><p class="logo">НМТ <b>ігри</b></p><h2>${canClose?"Новий нікнейм":"Придумай нікнейм"}</h2>
     <p class="muted">Його бачитимуть інші гравці в рейтингу тижня.${CL&&CL.isGuest&&CL.isGuest()?"":" Пошту ніхто не побачить."}</p>
     <form class="acc-form" data-form="nick"><input type="text" id="nickIn" required maxlength="16" autocomplete="nickname" placeholder="Наприклад, Сова_2007" aria-label="Нікнейм" value="${esc(S.nick||"")}"><button class="btn btn-primary btn-big" type="submit">Зберегти</button></form>
     <p class="small muted">2–16 символів: літери, цифри, пробіл, _ . -</p><p class="err" id="nickMsg" hidden></p></div>`,acts:{}});
@@ -4150,10 +4137,11 @@ function openNickGate(canClose){
 async function openPlayers(){
   const m=openModal({label:"Гравці",wide:true,html:`<h2>Гравці</h2><p class="muted">Завантажую…</p>`,acts:{close:()=>closeModal()}});
   let rows=[];try{rows=await CL.players()||[]}catch(e){setModalHtml(m,`<h2>Гравці</h2><p class="err">Не вдалося завантажити: ${esc(e.message)}</p><button class="btn btn-primary" data-act="close">Закрити</button>`);return}
-  const L=ARCADE.LEVELS,N=L.length,now0=Date.now(),DAYMS=864e5;
-  const P=rows.map(r=>{const d=r.data||{},st=(d.arcade&&d.arcade.stars)||{},T=d.stats||{};const vals=Object.values(st).map(Number);
+  const ACT=ARCADE.ACTIVE,L=ACT.map(i=>ARCADE.LEVELS[i]),N=L.length,now0=Date.now(),DAYMS=864e5;
+  const pick=o=>Object.fromEntries(ACT.map((i,k)=>[k,o[i]]).filter(x=>x[1]!=null));   // номер рівня → номер розділу
+  const P=rows.map(r=>{const d=r.data||{},st=pick((d.arcade&&d.arcade.stars)||{}),T=d.stats||{};const vals=Object.values(st).map(Number);
     const c=+T.correct||0,e=(+T.wrong||0)+(+T.missed||0);
-    return{email:r.email,nick:typeof d.nick==="string"?d.nick:"",stars:vals.reduce((a,b)=>a+b,0),passed:vals.filter(v=>v>0).length,st,lvs:T.lv||{},
+    return{email:r.email,nick:typeof d.nick==="string"?d.nick:"",stars:vals.reduce((a,b)=>a+b,0),passed:vals.filter(v=>v>0).length,st,lvs:pick(T.lv||{}),
       rounds:+T.rounds||0,wins:+T.wins||0,c,e,acc:c+e?Math.round(100*c/(c+e)):null,time:+T.time||0,days:(T.days||[]).length,
       week:d.lb&&d.lb.week===ST.weekKey(now0)?+d.lb.pts||0:0,tut:!!(d.arcade&&d.arcade.tutDone),
       created:+d.created||0,at:new Date(r.updated_at).getTime()}});
@@ -4249,7 +4237,7 @@ async function openLeaderboard(lv){
   const L=ARCADE.LEVELS;
   const end=ST.weekStart(now())+7*ST.DAY,left=end-now(),dd=Math.floor(left/864e5),hh=Math.floor(left%864e5/36e5);
   const head=()=>`<h2>${IC.trophy.replace("<svg",'<svg width="28" height="28" style="vertical-align:-5px"')} Рейтинг</h2>
-    <label class="lb-lv"><span class="sr">Рівень</span><select id="lbLv">${vis.map(i=>`<option value="${i}"${i===LB.lv?" selected":""}>${i+1}. ${esc(L[i].name)}</option>`).join("")}${grOn?`<option value="${GR_LV}"${isGr()?" selected":""}>${GR_NAME}${CF.grinchHidden()&&ADMIN?" (сховано)":""}</option>`:""}</select></label>
+    <label class="lb-lv"><span class="sr">Рівень</span><select id="lbLv">${vis.map(i=>`<option value="${i}"${i===LB.lv?" selected":""}>Розділ ${ARCADE.ACTIVE.indexOf(i)+1}. ${esc(L[i].name)}</option>`).join("")}${grOn?`<option value="${GR_LV}"${isGr()?" selected":""}>${GR_NAME}${CF.grinchHidden()&&ADMIN?" (сховано)":""}</option>`:""}</select></label>
     <div class="lb-tabs" role="tablist"><button class="lb-tab${LB.per==="week"?" on":""}" role="tab" aria-selected="${LB.per==="week"}" data-act="per" data-p="week">Тиждень</button><button class="lb-tab${LB.per==="all"?" on":""}" role="tab" aria-selected="${LB.per==="all"}" data-act="per" data-p="all">За весь час</button></div>
     <p class="muted small">Рахується лише перша спроба. Спершу бали (правильна відповідь +1, ${isGr()?"сніжинка після фінішу +1":"сердечко після перемоги +1"}), при рівних балах вище той, хто швидше.${isGr()&&CF.grinchHidden()?" Поки розділ схований, спроби не записуються.":""}${LB.per==="week"?` Новий тиждень через ${dd} д ${hh} год.`:""}</p>`;
   const close=`<button class="btn btn-primary" data-act="close">Закрити</button>`;
@@ -4449,7 +4437,7 @@ function boot(){
   const updP=UPD.check(true);
   if(CL)cloudBoot();
   // пряме посилання: чекаємо перевірку версії, налаштування з сервера й вхід адміна (не довше 8 с), тоді — у гру
-  if(GR_LINK)Promise.race([Promise.all([updP,cfgP,admP]).catch(()=>{}),new Promise(r=>setTimeout(r,8000))]).then(()=>{deepReady=true;deepGo()});
+  if(GO_LINK)Promise.race([Promise.all([updP,cfgP,admP]).catch(()=>{}),new Promise(r=>setTimeout(r,8000))]).then(()=>{deepReady=true;deepGo()});
   if(!CL||!CL.enabled){streakReady=true;setTimeout(checkStreak,400)}
   // фіксуємо сторінку: без зсуву вкладки, pull-to-refresh і свайпу вбік (Telegram/Instagram/iOS)
   let tY=0,tX=0;
