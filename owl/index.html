@@ -748,7 +748,7 @@ body.reduce #app::before{animation:none}
 </div>
 <script>
 "use strict";
-const OWL_BUILD="864655b05a3e";
+const OWL_BUILD="79538cf0b9af";
 /* ---- core.js ---- */
 /* ============================================================
    CORE — чисті функції без DOM: випадковість, дроби, формат,
@@ -2631,6 +2631,16 @@ C.login=async function(email){
   C.user={id:email,email};try{localStorage.setItem(EMAIL_KEY,email)}catch(x){}
   return data;
 };
+/* гість: вхід без пошти — випадковий ідентифікатор у цьому браузері (рейтинг іде за нікнеймом) */
+const GUEST_KEY="owl-guest-id",GUEST_DOM="@guest.owl";
+C.isGuestEmail=e=>norm(e).endsWith(GUEST_DOM);
+C.isGuest=()=>!!(C.user&&C.isGuestEmail(C.user.email));
+C.guestEmail=function(){let e=null;try{e=localStorage.getItem(GUEST_KEY)}catch(x){}
+  if(!e||!C.isGuestEmail(e)){const a=new Uint8Array(9);crypto.getRandomValues(a);e="g"+Array.from(a,b=>b.toString(16).padStart(2,"0")).join("")+GUEST_DOM;try{localStorage.setItem(GUEST_KEY,e)}catch(x){}}
+  return e};
+/* без інтернету гість однаково грає: прогрес доїде на сервер при першому збереженні */
+C.guestLogin=async function(){const email=C.guestEmail();C.user={id:email,email};try{localStorage.setItem(EMAIL_KEY,email)}catch(x){}
+  return rpc("owl_load",{p_email:email})};
 C.load=async function(){if(!C.user)return null;return rpc("owl_load",{p_email:C.user.email})};
 C.logout=function(){C.user=null;C.admin=false;C.adminPass=null;try{localStorage.removeItem(EMAIL_KEY);localStorage.removeItem(PASS_KEY)}catch(x){}};
 /* адміни: пароль перевіряє сервер (owl_admin_ok), список гравців віддає лише з правильним паролем */
@@ -4086,17 +4096,19 @@ function applyCosmetics(){if(!V)return;V.owlId=SEASON_OWL;V.basketId="basket-cla
 /* ---------- АКАУНТ (вхід за поштою, без листа) ---------- */
 function accountCard(){
   if(!CL||!CL.enabled)return `<div class="card"><h3>Акаунт</h3><p class="small muted">Вхід за поштою працює на сайті. Тут прогрес зберігається в цьому браузері.</p></div>`;
+  if(CL.isGuest())return `<div class="card"><h3>Акаунт</h3><p>Нікнейм: <b>${esc(S.nick||"—")}</b><br><span class="small muted">Ти граєш без пошти</span></p><p class="small muted">Прогрес зберігається в цьому браузері, результати йдуть у рейтинг під нікнеймом. Щоб грати з різних пристроїв — увійди за поштою: поточний прогрес перейде на неї.</p>
+    <div class="btn-row"><button class="btn btn-ghost" data-act="nick">Змінити нікнейм</button><button class="btn btn-ghost" data-act="logout">Увійти за поштою</button></div></div>`;
   return `<div class="card"><h3>Акаунт</h3><p>Нікнейм: <b>${esc(S.nick||"—")}</b><br><span class="small muted">Пошта: ${esc(CL.user?CL.user.email:"гість")}</span></p><p class="small muted">Зірки й рівні зберігаються за цією поштою. Введи її на будь-якому пристрої — і прогрес буде там.</p>
     <div class="btn-row"><button class="btn btn-ghost" data-act="nick">Змінити нікнейм</button><button class="btn btn-ghost" data-act="logout">Змінити пошту</button></div></div>`;
 }
-function accountActs(){return{nick:()=>{closeAllModals();openNickGate(true)},logout:()=>{CL.logout();if(!ADMIN_BUILD)ADMIN=false;ST.Store.useKey(ST.KEY);S=ST.Store.load();applyCosmetics();closeAllModals();go("home");openLoginGate()}}}
+function accountActs(){return{nick:()=>{closeAllModals();openNickGate(true)},logout:()=>{closeAllModals();openLoginGate(true)}}}
 function openAccount(){const m=openModal({label:"Акаунт",html:accountCard()+`<button class="btn btn-quiet" data-act="close">Закрити</button>`,acts:{}});m.acts={close:()=>closeModal(),...accountActs()}}
-function openLoginGate(){
-  const m=openModal({label:"Вхід",closable:false,html:`<div class="gate"><p class="logo">Совиний <b>кошик</b></p><h2>Введи свою пошту</h2>
+function openLoginGate(canClose){
+  const m=openModal({label:"Вхід",closable:!!canClose,html:`<div class="gate"><p class="logo">Совиний <b>кошик</b></p><h2>Введи свою пошту</h2>
     <p class="muted">Прогрес — зірки й рівні — збережеться за цією поштою. Наступного разу просто введи її знову, на будь-якому пристрої.</p>
     <form class="acc-form" data-form="login"><input type="email" id="accEmail" required autocomplete="email" inputmode="email" placeholder="твоя@пошта.com" aria-label="Пошта"><input type="password" id="accPass" autocomplete="current-password" placeholder="Пароль адміна" aria-label="Пароль адміна" hidden><button class="btn btn-primary btn-big" type="submit">Грати</button></form>
-    <p class="err" id="accMsg" hidden></p></div>`,acts:{}});
-  m.acts={"@submit":async f=>{const inp=f.querySelector("#accEmail"),msg=m.el.querySelector("#accMsg"),btn=f.querySelector("button");const email=(inp.value||"").trim().toLowerCase();
+    <p class="err" id="accMsg" hidden></p>${canClose?`<button class="btn btn-quiet" type="button" data-act="close">Скасувати</button>`:""}</div>`,acts:{}});
+  m.acts={close:()=>closeModal(),"@submit":async f=>{const inp=f.querySelector("#accEmail"),msg=m.el.querySelector("#accMsg"),btn=f.querySelector("button");const email=(inp.value||"").trim().toLowerCase();
     if(!CL.validEmail(email)){msg.hidden=false;msg.textContent="Перевір пошту — схоже, в ній помилка.";inp.focus();return}
     btn.disabled=true;btn.textContent="Входжу…";msg.hidden=true;
     const pin=f.querySelector("#accPass");const fail=t=>{btn.disabled=false;btn.textContent="Грати";msg.hidden=false;msg.textContent=t};
@@ -4104,11 +4116,15 @@ function openLoginGate(){
     if(isAdm){if(pin.hidden||!pin.value){pin.hidden=false;pin.focus();return fail("Це пошта адміна — введи пароль.")}
       let ok=false;try{ok=await CL.adminLogin(email,pin.value)}catch(e){return fail("Не вдалося підключитися. Перевір інтернет і спробуй ще раз.")}
       if(!ok){pin.value="";pin.focus();return fail("Неправильний пароль.")}}
-    let data=null;try{data=await CL.login(email)}catch(e){btn.disabled=false;btn.textContent="Грати";msg.hidden=false;msg.textContent="Не вдалося підключитися. Перевір інтернет і спробуй ще раз.";return}
+    const wasGuest=CL.isGuest(),prevUser=CL.user;
+    if(!isAdm&&CL.admin){CL.admin=false;CL.adminPass=null;try{localStorage.removeItem("owl-admin-pass")}catch(e){}}
+    if(CL.user&&CL.user.email===email){closeAllModals();return}
+    let data=null;try{data=await CL.login(email)}catch(e){CL.user=prevUser;btn.disabled=false;btn.textContent="Грати";msg.hidden=false;msg.textContent="Не вдалося підключитися. Перевір інтернет і спробуй ще раз.";return}
     const uKey=ST.KEY+":"+email;let next=data?ST.validateV2(data):null;
     if(!next)next=ST.Store.peek(uKey);
     let firstHere=false;try{firstHere=!localStorage.getItem("owl-used-email");localStorage.setItem("owl-used-email","1")}catch(e){}
-    if(!next)next=firstHere?S:ST.defaults();
+    if(!next)next=firstHere||wasGuest?S:ST.defaults();
+    if(!CL.admin&&!ADMIN_BUILD)ADMIN=false;
     ST.Store.useKey(uKey);S=next;ST.Store.save(S);if(!data)CL.push(S,true);streakReady=true;setTimeout(checkStreak,600);
     if(CL.admin)ADMIN=true;
     applyCosmetics();closeAllModals();go("home");toast(CL.admin?"Вхід адміна: режим тестування увімкнено":data?"З поверненням! Прогрес завантажено":"Готово! Прогрес зберігатиметься за цією поштою");startVisit();needNick();deepGo()}};
@@ -4119,7 +4135,7 @@ const NICK_RE=/^[\p{L}\p{N}][\p{L}\p{N} _.\-]{1,15}$/u;
 function needNick(){if(CL&&CL.enabled&&CL.user&&!S.nick&&!document.querySelector("[data-form=nick]"))openNickGate(false)}
 function openNickGate(canClose){
   const m=openModal({label:"Нікнейм",closable:!!canClose,html:`<div class="gate"><p class="logo">Совиний <b>кошик</b></p><h2>${canClose?"Новий нікнейм":"Придумай нікнейм"}</h2>
-    <p class="muted">Його бачитимуть інші гравці в рейтингу тижня. Пошту ніхто не побачить.</p>
+    <p class="muted">Його бачитимуть інші гравці в рейтингу тижня.${CL&&CL.isGuest&&CL.isGuest()?"":" Пошту ніхто не побачить."}</p>
     <form class="acc-form" data-form="nick"><input type="text" id="nickIn" required maxlength="16" autocomplete="nickname" placeholder="Наприклад, Сова_2007" aria-label="Нікнейм" value="${esc(S.nick||"")}"><button class="btn btn-primary btn-big" type="submit">Зберегти</button></form>
     <p class="small muted">2–16 символів: літери, цифри, пробіл, _ . -</p><p class="err" id="nickMsg" hidden></p></div>`,acts:{}});
   m.acts={"@submit":async f=>{const inp=f.querySelector("#nickIn"),msg=m.el.querySelector("#nickMsg"),btn=f.querySelector("button");const nick=(inp.value||"").replace(/\s+/g," ").trim();
@@ -4166,7 +4182,7 @@ async function openPlayers(){
   const table=()=>{const f=q.toLowerCase();const list=P.filter(p=>!f||p.email.includes(f)||p.nick.toLowerCase().includes(f));
     list.sort((a,b)=>sortK==="nick"||sortK==="email"?String(a[sortK]).localeCompare(String(b[sortK])):(b[sortK]??-1)-(a[sortK]??-1)||b.at-a.at);
     return `<table><thead><tr>${cols.map(([t,k])=>k?`<th><button class="linkbtn" data-act="sort" data-k="${k}">${t}${sortK===k?" ▾":""}</button></th>`:`<th>${t}</th>`).join("")}</tr></thead><tbody>
-    ${list.map((p,k)=>`<tr class="adm-click" data-act="player" data-e="${esc(p.email)}"><td>${k+1}</td><td><b>${esc(p.nick||"—")}</b></td><td>${esc(p.email)}</td><td>${p.stars} / ${N*3}</td><td>${p.passed} / ${N}</td><td>${p.rounds}</td><td>${p.wins}</td><td>${p.acc==null?"—":p.acc+"%"}</td><td>${dur(p.time)}</td><td>${p.days}</td><td>${p.week}</td><td>${date(p.created)}</td><td>${ago(p.at)}</td></tr>`).join("")||`<tr><td colspan="${cols.length}" class="muted">Нікого не знайдено</td></tr>`}</tbody></table>`};
+    ${list.map((p,k)=>`<tr class="adm-click" data-act="player" data-e="${esc(p.email)}"><td>${k+1}</td><td><b>${esc(p.nick||"—")}</b></td><td>${CL.isGuestEmail(p.email)?`<span class="muted">без пошти</span>`:esc(p.email)}</td><td>${p.stars} / ${N*3}</td><td>${p.passed} / ${N}</td><td>${p.rounds}</td><td>${p.wins}</td><td>${p.acc==null?"—":p.acc+"%"}</td><td>${dur(p.time)}</td><td>${p.days}</td><td>${p.week}</td><td>${date(p.created)}</td><td>${ago(p.at)}</td></tr>`).join("")||`<tr><td colspan="${cols.length}" class="muted">Нікого не знайдено</td></tr>`}</tbody></table>`};
   setModalHtml(m,`<h2>Гравці й статистика</h2>
    <div class="adm-kpi">
     <div><b>${P.length}</b><span>усього гравців</span></div><div><b>${act1}</b><span>грали за добу</span></div><div><b>${act7}</b><span>грали за 7 днів</span></div><div><b>${new7}</b><span>нових за 7 днів</span></div>
@@ -4183,16 +4199,24 @@ async function openPlayers(){
   const redraw=()=>{const el=m.el.querySelector("#admPl");if(el)el.innerHTML=table()};
   const qi=m.el.querySelector("#admQ");if(qi)qi.addEventListener("input",()=>{q=qi.value.trim();redraw()});
   m.acts={close:()=>closeModal(),sort:b=>{sortK=b.dataset.k;redraw()},player:b=>{const p=P.find(x=>x.email===b.dataset.e);if(!p)return;
-    const html=`<h2>${esc(p.nick||p.email)}</h2><p class="muted small">${esc(p.email)} · перший вхід ${date(p.created)} · останній ${ago(p.at)}${p.tut?"":" · навчання не пройдено"}</p>
+    const html=`<h2>${esc(p.nick||(CL.isGuestEmail(p.email)?"Гравець без пошти":p.email))}</h2><p class="muted small">${CL.isGuestEmail(p.email)?"без пошти":esc(p.email)} · перший вхід ${date(p.created)} · останній ${ago(p.at)}${p.tut?"":" · навчання не пройдено"}</p>
      <div class="adm-kpi"><div><b>${p.stars}</b><span>зірок із ${N*3}</span></div><div><b>${p.rounds}</b><span>ігор</span></div><div><b>${p.acc==null?"—":p.acc+"%"}</b><span>точність</span></div><div><b>${dur(p.time)}</b><span>у грі</span></div><div><b>${p.days}</b><span>днів грав</span></div><div><b>${p.week}</b><span>очок цього тижня</span></div></div>
      <div class="adm-tbl"><table><thead><tr><th>Рівень</th><th>Зірки</th><th>Спроб</th><th>Перемог</th><th>Точність</th><th>Рекорд</th></tr></thead><tbody>
      ${L.map((l,i)=>{const v=p.lvs[i]||{};const c=v.c||0,e=v.e||0;return `<tr><td>${i+1}. ${esc(l.name)}</td><td>${"★".repeat(p.st[i]||0)||"—"}</td><td>${v.n||0}</td><td>${v.w||0}</td><td>${c+e?Math.round(100*c/(c+e))+"%":"—"}</td><td>${v.best||"—"}</td></tr>`}).join("")}</tbody></table></div>
      <button class="btn btn-primary" data-act="close">Закрити</button>`;
     openModal({label:"Гравець",wide:true,html,acts:{close:()=>closeModal()}})}};
 }
+/* без пошти: одразу в гру як гість (нікнейм для рейтингу спитаємо один раз) */
+async function startGuest(){
+  let data=null;try{data=await CL.guestLogin()}catch(e){console.warn("guest load",e.message)}
+  const uKey=ST.KEY+":"+CL.user.email;let next=data?ST.validateV2(data):null;
+  if(!next)next=ST.Store.peek(uKey)||S;
+  ST.Store.useKey(uKey);S=next;ST.Store.save(S);if(!data)CL.push(S,true);streakReady=true;
+  applyCosmetics();if(screen!=="game")rerender();startVisit();if(screen!=="game")needNick();deepGo();
+}
 async function cloudBoot(){
   CL.init(ADMIN_BUILD);if(!CL.enabled)return;
-  if(!CL.user){openLoginGate();return}
+  if(!CL.user){startGuest();return}
   ST.Store.useKey(ST.KEY+":"+CL.user.email);S=ST.Store.load();applyCosmetics();rerender();deepGo();
   admP=CL.adminRestore().then(ok=>{if(ok){ADMIN=true;if(screen!=="game")rerender()}}).catch(()=>{});
   try{const data=await CL.load();const v=data?ST.validateV2(data):null;if(v){S=v;ST.Store.save(S);applyCosmetics();if(screen!=="game")rerender()}else CL.push(S,true)}catch(e){console.warn("cloud load",e.message)}
