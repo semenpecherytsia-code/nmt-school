@@ -740,6 +740,35 @@ body.reduce #app::before{animation:none}
 @keyframes upd-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){.upd-bar{animation:none}}
 
+/* ============ Розділ 1: стартове вікно тиру з совою (31.12) ============ */
+.tir-ov{color:#fff;font-family:"Segoe UI","Noto Sans",Roboto,Arial,sans-serif;user-select:none;-webkit-user-select:none;background:rgba(14,20,52,.45)}
+.tir-card{max-width:800px;background:radial-gradient(110% 130% at 100% 0%,rgba(255,150,40,.24),transparent 58%),linear-gradient(180deg,#232c66,#141a45);border-color:rgba(255,200,130,.5)}
+.tir-card::before{background:repeating-linear-gradient(90deg,#ff9a1f 0 16px,#fff6e6 16px 32px)}
+.tir-card .gr-eye{color:#ffc46b}
+.tir-por{position:relative;flex:none;width:min(270px,34vw);align-self:stretch;min-height:300px;border-radius:20px;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(255,214,150,.35),0 12px 26px rgba(5,8,34,.45)}
+.tir-por canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tir-por::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px rgba(255,214,150,.45);pointer-events:none}
+.tir-card .gr-rules li{align-items:center}
+.tir-card .gr-rules li>span:first-child{width:32px;height:32px;border-radius:10px;background:rgba(255,196,107,.14)}
+.tir-card .gr-rules svg{width:21px;height:21px;display:block}
+.tir-card .tir-task{padding:9px 12px;border-radius:14px;background:rgba(255,196,107,.15);border:1px solid rgba(255,196,107,.45);color:#fff;font-weight:800;font-size:17px}
+.tir-card .gr-b-main{color:#381c00;background:linear-gradient(180deg,#ffc04d,#ff8f12);border-color:#ffe3ad;box-shadow:0 8px 22px rgba(255,140,20,.35),inset 0 1px 0 rgba(255,255,255,.55)}
+.tir-card .gr-b:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:16px}
+@media (max-width:640px){
+  .tir-por{width:100%;min-height:0;height:clamp(104px,21vh,168px);align-self:auto}
+  .tir-card .tir-task{font-size:16px;padding:8px 10px}
+  .tir-card .gr-rules li>span:first-child{width:28px;height:28px}
+}
+@media (max-height:520px) and (min-width:641px){.tir-por{width:190px;min-height:0}.tir-card .tir-task{font-size:15px;padding:5px 9px}.tir-card .gr-rules{margin-bottom:9px}.tir-card .gr-rules li>span:first-child{width:25px;height:25px}.tir-card h2{font-size:23px;margin-bottom:6px}.tir-card .gr-b{min-height:44px}}
+@media (max-width:640px) and (max-height:700px){
+  .tir-ov{padding:10px}.tir-card{gap:8px;padding:14px 14px 12px}.tir-por{height:clamp(80px,16.5vh,116px)}
+  .tir-card .gr-eye{font-size:11.5px;margin-bottom:2px}.tir-card h2{font-size:22px;margin-bottom:7px}
+  .tir-card .gr-rules{gap:5px;font-size:13.5px;line-height:1.28;margin-bottom:10px}.tir-card .tir-task{font-size:15px;padding:6px 9px}
+  .tir-card .gr-b{flex:1 1 110px;min-height:46px;padding:8px;font-size:15.5px}
+}
+@media (max-width:340px){.tir-card h2{font-size:20px}.tir-card .tir-task{font-size:14px}}
+@media (max-height:360px) and (min-width:641px){.tir-ov{padding:8px 14px}.tir-card{padding:12px 14px 10px}}
+
 </style>
 <div id="app">
   <canvas id="world" aria-hidden="true"></canvas>
@@ -748,7 +777,7 @@ body.reduce #app::before{animation:none}
 </div>
 <script>
 "use strict";
-const OWL_BUILD="859c6733b5e4";
+const OWL_BUILD="736b71e98515";
 /* ---- core.js ---- */
 /* ============================================================
    CORE — чисті функції без DOM: випадковість, дроби, формат,
@@ -2207,14 +2236,14 @@ function drawMath(ctx,t,x,y,fs){const parts=mathParts(t);if(parts.length===1&&pa
       ctx.fillText(p.n,mx,y-f*.6);ctx.fillText(p.d,mx,y+f*.66);ctx.fillRect(cx+fs*.08,y-Math.max(1,fs*.05),w-fs*.16,Math.max(1.5,fs*.085));ctx.textAlign="left";cx+=w}}
   ctx.textAlign=al}
 function Renderer(cv){
-  const ctx=cv.getContext("2d");
+  let ctx=cv.getContext("2d");   // V.portrait на мить підставляє сюди своє полотно
   const V={cv,ctx,W:0,H:0,DPR:1,SC:1,bg:null,bgId:"bg-summer",owlId:"owl-brown",basketId:"basket-classic",deco:[],parts:[],floats:[],shake:0,reduce:false,
     owl:{nx:.5,vx:0,target:null,mood:0,moodT:0,blink:0,t:0,dir:0,basketT:0,jumpT:0,glow:0}};
   V.resize=function(){
     V.DPR=Math.min(V.dprMax||2,window.devicePixelRatio||1);V.W=cv.clientWidth||1;V.H=cv.clientHeight||1;
     cv.width=Math.round(V.W*V.DPR);cv.height=Math.round(V.H*V.DPR);
     V.SC=clamp(Math.min(V.H/720,V.W/480),.6,1.15);
-    V.buildBg();
+    V.buildBg();V._still=false;
     if(!V.deco.length)for(let i=0;i<7;i++)V.deco.push({x:Math.random(),y:.05+Math.random()*.42,s:.5+Math.random()*.8,v:.006+Math.random()*.01});
   };
   V.groundY=()=>V.H*.955;
@@ -2518,6 +2547,52 @@ function Renderer(cv){
     ell(-2.2,-74.6,1.1,2.3,"rgba(255,255,255,.5)");
     ctx.restore();
   }
+  /* стартове вікно тиру: жива сова-стрілець на окремому полотні — ніч, місяць, сніг; прилітає хмаринка з мішенню, сова її збиває */
+  V.portrait=function(c2,P,dt){
+    const W=c2.clientWidth,H=c2.clientHeight,D=V.DPR;if(!W||!H)return;
+    const pw=Math.round(W*D),ph=Math.round(H*D);if(c2.width!==pw||c2.height!==ph){c2.width=pw;c2.height=ph}
+    const o=V.owl,keep=[ctx,V.laser,V.recoil,V.aim,V.eyeW,V.tirLean,V.shk,o.mood,o.moodT],R=V.reduce;
+    ctx=c2.getContext("2d");
+    try{
+      const wide=W>H*1.25,LOOP=3.8,FIRE=2.1;P.t=R?1.5:(P.t||0)+dt;const k=P.t%LOOP,side=Math.floor(P.t/LOOP)%2?-1:1;
+      const gy=H*(wide?.9:.915),s=Math.min(H*(wide?.68:.56)/125,W*.62/94),ox=W*.5,sc=Math.max(.7,s);
+      const rnd=i=>{const v=Math.sin(i*127.1+11.7)*43758.5453;return v-Math.floor(v)};
+      ctx.setTransform(D,0,0,D,0,0);ctx.globalAlpha=1;
+      const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#141d4a");sky.addColorStop(.55,"#33408f");sky.addColorStop(1,"#7a6fb8");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+      for(let i=0;i<26;i++){ctx.globalAlpha=R?.7:.45+.4*Math.sin(P.t*(1+rnd(i+60))+i);const r=.6+rnd(i+30)*1.1;ell(rnd(i)*W,rnd(i+90)*H*.62,r,r,"#fff")}
+      ctx.globalAlpha=1;
+      /* місяць за совою */
+      const mr=wide?H*.43:Math.min(W*.4,H*.32),mx=ox,my=gy-s*78;
+      const halo=ctx.createRadialGradient(mx,my,mr*.8,mx,my,mr*1.75);halo.addColorStop(0,"rgba(255,226,160,.42)");halo.addColorStop(1,"rgba(255,226,160,0)");ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);
+      const mg=ctx.createRadialGradient(mx-mr*.35,my-mr*.4,mr*.1,mx,my,mr);mg.addColorStop(0,"#fffbe9");mg.addColorStop(1,"#ffdf9c");ell(mx,my,mr,mr,mg);
+      for(const [a,b,c] of [[-.62,-.3,.13],[.6,-.42,.1],[.7,.14,.15],[-.72,.22,.09]])ell(mx+a*mr,my+b*mr,c*mr,c*mr,"rgba(226,176,96,.35)");
+      /* ялинки на обрії і засніжений пагорб */
+      const fir=(x,y,h,c)=>{ctx.fillStyle=c;for(let j=0;j<3;j++){const w=h*(.2+j*.09),t=y-h+j*h*.25;ctx.beginPath();ctx.moveTo(x,t);ctx.lineTo(x+w,t+h*.45);ctx.lineTo(x-w,t+h*.45);ctx.closePath();ctx.fill()}};
+      const fn=Math.ceil(W/24);for(let i=0;i<=fn;i++)fir(i/fn*W+(rnd(i+7)-.5)*14,gy+4,H*(.15+rnd(i+3)*.1),i%2?"#26356f":"#1e2b60");
+      const sg=ctx.createLinearGradient(0,gy-12,0,H);sg.addColorStop(0,"#fbfdff");sg.addColorStop(1,"#bcd0f2");
+      ell(W*.12,gy+H*.16,W*.5,H*.17,"#d5e3f8");ell(W*.9,gy+H*.17,W*.5,H*.18,"#d5e3f8");ell(ox,gy+H*.2,W*.62,H*.215,sg);
+      /* хмаринка з мішенню */
+      const e=1-Math.pow(1-Math.min(1,k/1.2),3),tx=wide?ox+side*W*.3:ox+side*W*.17,cw=wide?Math.min(74,H*.52):Math.min(96,W*.4),ch=cw*.56;
+      const cx=(side>0?W+cw:-cw)*(1-e)+tx*e,cy=Math.max(wide?H*.3:H*.15,ch+7)+(R?0:Math.sin(P.t*2.2)*3),hitT=k-FIRE-.07,live=R||hitT<0;
+      if(live){ctx.save();ctx.shadowColor="rgba(8,14,46,.45)";ctx.shadowBlur=12*D;ctx.shadowOffsetY=4*D;ctx.fillStyle="#fffdf7";cloud(cx,cy,cw,ch);ctx.fill();ctx.restore();
+        const q=ch*.3;ell(cx,cy+ch*.05,q,q,"#e0312f");ell(cx,cy+ch*.05,q*.68,q*.68,"#fff");ell(cx,cy+ch*.05,q*.36,q*.36,"#e0312f")}
+      /* сова: стежить за мішенню, стріляє, радіє */
+      const fire=!R&&k>=FIRE&&k<FIRE+.3;
+      V.shk={x:0,y:0};V.aim=live&&e>.15?{x:cx,y:cy}:null;V.laser=fire?{x:cx,y:cy,life:FIRE+.3-k,seed:1}:null;V.recoil=!R&&k>=FIRE?Math.max(0,.14-(k-FIRE)):0;
+      V.tirLean=R?0:clamp((tx-ox)/(W*.5),-1,1)*.12*Math.min(e,Math.max(0,1-Math.max(0,k-FIRE-.5)*2));
+      const joy=!R&&k>FIRE+.3&&k<FIRE+1.05;o.mood=joy?1:0;o.moodT=joy?FIRE+1.05-k:0;
+      drawLaserOwl(ox,gy,s);
+      if(fire){const q=(FIRE+.3-k)/.3,g=Math.min(1,(k-FIRE)/.05);ctx.save();ctx.lineCap="round";ctx.globalAlpha=Math.min(1,q*1.5);
+        for(const w of V.eyeW)for(const [lw,c] of [[13,"rgba(255,40,30,.18)"],[7.5,"rgba(255,45,30,.42)"],[3.8,"rgba(255,100,55,.95)"],[1.6,"#fffcf0"]]){ctx.strokeStyle=c;ctx.lineWidth=lw*sc*(.6+.4*q);ctx.beginPath();ctx.moveTo(w.x,w.y);ctx.lineTo(w.x+(cx-w.x)*g,w.y+(cy-w.y)*g);ctx.stroke()}
+        ctx.restore()}
+      if(!R&&hitT>=0&&hitT<.7){const q=hitT/.7,a=1-q;ctx.save();ctx.globalAlpha=a;ctx.strokeStyle="#ffd34d";ctx.lineWidth=3*a+.5;ctx.beginPath();ctx.arc(cx,cy,cw*(.2+.5*q),0,7);ctx.stroke();
+        for(let i=0;i<12;i++){const an=i/12*6.283+.3,d=cw*(.15+.65*Math.sqrt(q))*(.7+rnd(i)*.5),r=(2+rnd(i+5)*2.6)*a+.4;ell(cx+Math.cos(an)*d,cy+Math.sin(an)*d*.8+q*q*16,r,r,i%3?"#fffdf7":"#ffb52e")}
+        ctx.globalAlpha=Math.min(1,a*1.8);ctx.font=`800 ${Math.round(cw*.27)}px ${FONT}`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=4;ctx.lineJoin="round";ctx.strokeStyle="rgba(20,29,74,.85)";const ty=cy-q*14;ctx.strokeText("+1",cx,ty);ctx.fillStyle="#ffd34d";ctx.fillText("+1",cx,ty);ctx.restore()}
+      /* сніжок */
+      ctx.fillStyle="#fff";for(let i=0;i<(wide?22:26);i++){const v=9+rnd(i+200)*14,r=.8+rnd(i+210)*1.5,y=(rnd(i+220)*H+(R?0:P.t*v))%(H+6)-3,x=(rnd(i+230)*W+(R?0:Math.sin(P.t*.7+i)*7)+W)%W;ctx.globalAlpha=.5+rnd(i+240)*.45;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+      ctx.globalAlpha=1;
+    }finally{[ctx,V.laser,V.recoil,V.aim,V.eyeW,V.tirLean,V.shk,o.mood,o.moodT]=keep}
+  };
   V.update=function(dt,G,keys){
     if((BG[V.bgId]||{}).xmas&&!V.reduce){const n=Math.round(clamp(V.W*V.H/9000,40,150));if(!V.snowP||V.snowP.length!==n){V.snowP=[];for(let i=0;i<n;i++){const z=Math.random();V.snowP.push({x:Math.random()*V.W,y:Math.random()*V.H,z,r:.9+z*z*2.6,vy:18+z*42,ph:Math.random()*6.3})}}
       const t=V.owl.t;for(const f of V.snowP){f.y+=f.vy*dt;f.x+=Math.sin(t*.8+f.ph)*12*f.z*dt;if(f.y>V.H+6){f.y=-6;f.x=Math.random()*V.W}if(f.x<-6)f.x=V.W+6;else if(f.x>V.W+6)f.x=-6}}
@@ -3753,7 +3828,7 @@ function go(name,params={}){
   screen=name;screenParams=params;
   document.body.classList.toggle("paper",name==="grinch");MUS.sync();
   document.body.classList.toggle("game",name==="game");document.body.classList.toggle("tir",name==="game"&&!!G&&G.mode==="tir");
-  if(V)V.hideOwl=name==="shop";
+  if(V)V.hideOwl=name==="shop"||name==="tirIntro";
   RENDER[name](params);
   if(name!=="game"&&streakReady)setTimeout(checkStreak,350);
   if(name!=="game"&&name!=="grinch")UPD.later();
@@ -3851,6 +3926,32 @@ RENDER.grinch=function(){if(!grinchOk()){go("map");return}if(OWL.GRINCH.mounted&
 /* ---------- ARCADE MAP ---------- */
 const TRIG_LV=ARCADE.LEVELS.findIndex(l=>l.skill==="trig-values");
 function playTir(){startRound(TRIG_LV,{tir:true})}
+/* стартове вікно тиру (Pablo, 31.12): сова, правила, «Почати гру». Раунд і спроба в рейтингу починаються лише після «Почати гру» */
+const TIR_IC=(()=>{const w=s=>`<svg viewBox="0 0 24 24" fill="none" stroke="#ffc46b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;return{
+  aim:w('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="#ff5a3c" stroke="none"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
+  cloud:w('<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.8 5.8 0 0 0 6.5 9.6 4.5 4.5 0 0 0 7 18.5z" fill="rgba(255,255,255,.9)" stroke="#fff"/>'),
+  heart:w('<path d="M12 20.3S4.2 15.4 4.2 9.8A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.8 2.5c0 5.6-7.8 10.5-7.8 10.5z" fill="#ff4d57" stroke="#ff8f94"/>'),
+  flag:w('<path d="M6 21.5V3"/><path d="M6 4h12.5l-3 4 3 4H6z" fill="#ff9a1f"/>'),
+  clock:w('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.8v3.9l2.6 1.7M9.5 2.8h5"/>')}})();
+const plGoal=n=>n===1?"1 правильну":n<5?n+" правильні":n+" правильних";
+const plHearts=n=>({1:"Воно лише одне",2:"Їх лише два",3:"Їх лише три"})[n]||`Їх лише ${n}`;
+let tirP=null;
+RENDER.tirIntro=function({level=TRIG_LV}={}){
+  const g=ARC.newRound({level,tir:true}),rule=ARC.ruleText(g);tirP={};
+  view().innerHTML=`<div class="gr-ov tir-ov"><div class="gr-card tir-card">
+    <div class="tir-por"><canvas role="img" aria-label="Сова збиває хмаринки лазером"></canvas></div>
+    <div class="gr-itx"><p class="gr-eye">Розділ 1 · Тригонометрія</p><h2>${esc(g.L.name)}</h2>
+    <ul class="gr-rules">
+      <li class="tir-task"><span>${TIR_IC.aim}</span><span>${mt(rule)}</span></li>
+      <li><span>${TIR_IC.cloud}</span><span>Вирази пливуть на хмаринках. Натисни на правильну — і сова зіб'є її лазером.</span></li>
+      <li><span>${TIR_IC.heart}</span><span>Помилка — мінус сердечко. ${plHearts(g.lives)}!</span></li>
+      <li><span>${TIR_IC.flag}</span><span>Збий ${plGoal(g.goal)} — і перемога. За кожну +1 бал, за кожне вціліле сердечко — ще +1.</span></li>
+      <li><span>${TIR_IC.clock}</span><span>Ліміту часу немає. За однакових балів у рейтингу вище той, хто швидший.</span></li>
+    </ul>
+    <div class="gr-row"><button class="gr-b gr-b-main" data-act="start">Почати гру</button><button class="gr-b" data-act="exit">До розділів</button></div></div></div></div>`;
+  VACTS={start:()=>startRound(level),exit:()=>go("map")};
+  setTimeout(()=>{const b=screen==="tirIntro"&&!topModal()&&view().querySelector('[data-act="start"]');if(b)b.focus({preventScroll:true})},50);
+};
 function playSpecial(){go("map")}
 RENDER.map=function(){
   const L=ARCADE.LEVELS,st=S.arcade.stars,next=nextLevel();
@@ -3869,6 +3970,7 @@ RENDER.map=function(){
 /* «Грати» одразу запускає гру, без вікна перед рівнем */
 function playLevel(i){
   if(!S.arcade.seen)S.arcade.seen=[];
+  if(ARCADE.LEVELS[i].tir){go("tirIntro",{level:i});return}
   startRound(i);
 }
 function openIntro(i){
@@ -3890,6 +3992,7 @@ function startRound(level,opts={}){
   const tirGrid=()=>{const W=innerWidth,H=innerHeight,cw=Math.max(3,Math.min(8,Math.round(W/210)+1)),rows=H<430?2:(H>=700&&W<600?4:3),cols=Math.max(3,Math.min(cw,Math.floor(15/rows)));return{cols,rows}};
   G=ARC.newRound({level,...(opts.tir||(!opts.tutorial&&ARCADE.LEVELS[level].tir)?{tir:true,...tirGrid()}:{}),math:opts.math!=null?opts.math:S.settings.math,speed:S.settings.speed,mode:opts.tutorial?"move":S.settings.control,calmTimer:S.settings.calmTimer,tutorial:!!opts.tutorial});
   G.rewarded=false;paused=false;keys.l=keys.r=false;V.owl.target=null;V.owl.nx=.5;V.aim=null;V.laser=null;
+  if(G.mode==="tir")G.phase="play";              // правило вже було у стартовому вікні, воно ж завжди вгорі
   cloudStart(G);
   go("game");
 }
@@ -3908,7 +4011,7 @@ RENDER.game=function(){
      <div class="progress" aria-hidden="true"><i id="hProg" style="width:0"></i></div>
      <span class="streak" id="hStreak" hidden></span>
    </div>
-   <div class="splash" id="splash" role="status" aria-live="assertive"><div class="eyebrow" id="spEy">${G.tutorial?"Навчання":"Правило раунду"}</div><div class="big" id="spTxt">${esc(G.splashText)}</div><p class="small muted" style="margin-top:8px">Натисни, щоб почати раніше</p></div>
+   <div class="splash" id="splash" ${G.phase==="splash"?"":"hidden"} role="status" aria-live="assertive"><div class="eyebrow" id="spEy">${G.tutorial?"Навчання":"Правило раунду"}</div><div class="big" id="spTxt">${esc(G.splashText)}</div><p class="small muted" style="margin-top:8px">Натисни, щоб почати раніше</p></div>
    ${G.tutorial?`<div class="tutmsg" id="tutMsg" role="status" aria-live="polite"></div>`:""}
    ${calm?`<div class="calm-bar"><div class="timer-bar" id="cTimer" ${G.calmTimer?"":"hidden"}><i></i></div><div class="btn-row"><button class="btn btn-ghost btn-big" data-act="skip">Пропустити</button><button class="btn btn-forest btn-big" data-act="catch">Ловити</button></div></div>`:""}
    <div class="sr" id="liveFb" aria-live="assertive"></div>`;
@@ -4384,8 +4487,9 @@ function loop(t){
     if(V){const hd=screen==="game"?document.getElementById("hud"):null;V.topPad=hd?Math.max(0,hd.getBoundingClientRect().bottom):0}
     if(G&&screen==="game"&&!paused){const ev=ARC.step(G,dt,V.catchTest);if(ev.length||G.ended)handleEvents(ev)}
     if(document.body.classList.contains("paper")){/* полотно приховане */}
-    else{const still=screen==="shop";if(!still||!V._still){V.update(dt,screen==="game"?G:null,paused?{l:0,r:0}:keys);V.draw(screen==="game"?G:null)}V._still=still}
+    else{const still=screen==="shop"||screen==="tirIntro";if(!still||!V._still){V.update(dt,screen==="game"?G:null,paused?{l:0,r:0}:keys);V.draw(screen==="game"?G:null)}else if(screen==="tirIntro")V.update(dt,null,keys);V._still=still}   // під стартовим вікном тло розмите і не рухається — легше для слабких телефонів
     frameUi();
+    if(screen==="tirIntro"&&V&&tirP){const c=view().querySelector(".tir-por canvas");if(c)V.portrait(c,tirP,dt)}
     if(screen==="shop")tickPreviews(dt);
   }catch(err){console.error(err);showFatal(err)}
   requestAnimationFrame(loop);
